@@ -656,3 +656,75 @@ tests/test_pages_tahap7.py::test_db03_db04_dashboard_dengan_prediksi_tersimpan P
 ```text
 feat: tambah layar Dashboard dan pengujian Tahap 7
 ```
+
+## 2026-12-23 — Tahap 8: Kriteria penerimaan, pengukuran NF, README, dan pemeriksaan commit
+
+### Prompt
+"Kerjakan Tahap 8. Periksa setiap skenario PRD bagian 19 dan buat tabel: ID, cara uji, hasil (lulus/gagal/belum diuji). Tambahkan uji yang belum ada, jalankan seluruh pytest, dan tampilkan keluaran aslinya. Ukur NF-01 dan NF-02; tandai "belum diukur" jika tidak bisa. Buat daftar langkah uji manual untuk NF-03 dan NF-04. Tulis README.md (OP-01 sampai OP-04): instalasi di Windows, mengisi data, menjalankan, menguji, cadangan database, deploy opsional, serta keterbatasan (data simulasi, bukan produk resmi J.CO). Periksa bahwa .env dan database tidak ikut di-commit. Jangan menambah fitur. Perbaiki kegagalan satu per satu dan jelaskan penyebabnya. Catat di LOG_AGENT.md dan usulkan commit."
+
+### File yang dibuat/diubah
+- `README.md` — dokumentasi OP-01 s.d. OP-04, tabel kriteria penerimaan PRD bagian 19, hasil NF-01/NF-02, langkah manual NF-03/NF-04, cadangan database, deploy opsional, versi lokal presentasi, keterbatasan, dan pemeriksaan file rahasia.
+- `tests/test_acceptance.py` — uji eksplisit AK-03 (staf membuka Prediksi ditolak) dan NF-03 (data tetap ada setelah aplikasi dimulai ulang, diuji lintas dua proses Python).
+- `LOG_AGENT.md` — catatan ini.
+- Tidak ada kode fitur aplikasi yang diubah pada Tahap 8.
+
+### Tabel kriteria penerimaan PRD bagian 19
+
+| ID | Skenario | Cara uji | Hasil |
+|---|---|---|---|
+| AK-02 | Password salah 5 kali → percobaan berikutnya ditolak | `tests/test_auth.py::test_ak02_lima_gagal_dalam_15_menit_lalu_percobaan_berikutnya_ditolak`; `tests/test_app.py::test_ak02_app_menampilkan_pesan_dibatasi_setelah_lima_gagal` | Lulus |
+| AK-03 | Staf membuka prediksi → ditolak | `tests/test_acceptance.py::test_ak03_staf_membuka_prediksi_ditolak`; `tests/test_app.py::test_ak03_setiap_halaman_memeriksa_peran[staf-prediksi]` | Lulus |
+| VR-02 | Varian bernama sama → ditolak | `tests/test_sales.py::test_vr02_nama_unik_tanpa_beda_huruf_dan_harga_positif`; `tests/test_db.py::test_vr02_nama_varian_unik_tanpa_beda_huruf_besar_kecil` | Lulus |
+| PJ-02, PJ-05 | CSV angka negatif → baris ditolak dengan alasan | `tests/test_sales.py::test_pj05_pj06_csv_memisahkan_baris_valid_dan_tidak_valid`; `tests/test_pages_tahap4.py::test_pj05_pj06_layar_csv_menampilkan_jumlah_lalu_menyimpan_valid` | Lulus |
+| AI-01, AI-02 | Prediksi data cukup → semua varian aktif mendapat angka | `tests/test_model.py::test_ai01_model_dilatih_dari_data_tersimpan_dengan_randomforest_42`; `tests/test_model.py::test_ai02_nf01_prediksi_8_varian_non_negatif_dan_di_bawah_5_detik` | Lulus |
+| AI-03 | Varian baru → label "data belum cukup" | `tests/test_model.py::test_ai03_riwayat_kurang_28_hari_rata_rata_dan_tanpa_riwayat_manual` | Lulus |
+| RP-03 | Ubah jumlah tanpa alasan → ditolak | `tests/test_plans.py::test_rp03_ubah_jumlah_tanpa_alasan_ditolak`; `tests/test_pages_tahap6.py::test_rp03_layar_prediksi_menolak_ubah_jumlah_tanpa_alasan` | Lulus |
+| RP-05 | Prediksi ulang setelah disetujui → rencana lama tetap | `tests/test_plans.py::test_rp05_rencana_disetujui_tidak_tertimpa_dan_pembatalan_dikonfirmasi`; `tests/test_pages_tahap6.py::test_rp05_rp06_layar_rencana_produksi_staf_dan_manajer` | Lulus |
+| NF-03 | Mulai ulang aplikasi → data tetap ada | `tests/test_acceptance.py::test_nf03_data_tetap_ada_setelah_aplikasi_dimulai_ulang` | Lulus |
+
+### Hasil pengukuran NF-01 dan NF-02
+- **NF-01 (prediksi 8 varian ≤ 5 detik):** diukur pada database seed sementara dengan `predict("2026-12-23", 0, 0)` tiga kali (termasuk latih, prediksi, simpan). Hasil: 0,8031 / 0,7875 / 0,7345 detik; median 0,7875; maksimum 0,8031 detik → memenuhi target. MAE pada pengukuran ini: model 3,444208, baseline 5,686458.
+- **NF-02 (halaman utama ≤ 3 detik):** diukur sebagai proksi render `AppTest` di lingkungan lokal pada database lokal (bukan browser/HP nyata): layar Masuk 2,4673 detik (termasuk start awal), setelah login/halaman utama 0,3224 detik, Dashboard 0,1222 detik, Prediksi 0,0102 detik, Rencana produksi 0,0103 detik. Semua di bawah 3 detik secara proksi. **Pengukuran browser/perangkat nyata dengan jaringan: belum diukur.**
+
+### Langkah manual NF-03 dan NF-04
+- NF-03: jalankan aplikasi → login manajer → catat data Dashboard/Varian/Rencana → tambah satu data → hentikan `Ctrl+C` → jalankan ulang → login → pastikan data tetap ada. (Detail ada di README bagian 5.)
+- NF-04: buka aplikasi di laptop → buka DevTools mode ponsel lebar 360–390 px → periksa filter, kartu ringkasan, grafik, tabel dapat digulir, tombol dapat dijangkau, teks status terbaca, dan legenda grafik tidak hanya mengandalkan warna. (Detail ada di README bagian 5.)
+
+### Pemeriksaan file rahasia dan database
+Perintah:
+```powershell
+git ls-files | Select-String -Pattern '^\.env$|\.db$|secrets\.toml'
+git check-ignore -v .env data/jco_smartbake.db
+```
+Hasil:
+- `git ls-files` tidak menemukan `.env`, file `.db`, atau `secrets.toml` yang terlacak.
+- `.env` diabaikan oleh `.gitignore` baris 2; `data/jco_smartbake.db` diabaikan oleh `.gitignore` baris 16.
+- Sebelum commit, status hanya menunjukkan `README.md` dan `tests/test_acceptance.py` sebagai file baru (ditambah perubahan `LOG_AGENT.md`).
+
+### Masalah dan perbaikan
+1. Tidak ada uji yang gagal pada Tahap 8; tidak ada kegagalan yang perlu diperbaiki.
+2. Tidak ada fitur baru yang ditambahkan; hanya uji penerimaan, README, dan catatan.
+
+### Hasil pytest (asli)
+Perintah: `.\.venv\Scripts\python.exe -m pytest -v`
+
+```text
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\wiguna\Documents\AI Dalam Bisnis UAS\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\wiguna\Documents\AI Dalam Bisnis UAS
+plugins: anyio-4.16.0
+collecting ... collected 110 items
+
+tests/test_acceptance.py::test_ak03_staf_membuka_prediksi_ditolak PASSED [  0%]
+tests/test_acceptance.py::test_nf03_data_tetap_ada_setelah_aplikasi_dimulai_ulang PASSED [  1%]
+... (seluruh uji Tahap 1 s.d. Tahap 7 juga PASSED) ...
+tests/test_seed.py::test_sec03_seed_tanpa_password_env_ditolak[DEMO_STAFF_PASSWORD] PASSED [100%]
+
+============================ 110 passed in 51.99s =============================
+```
+
+### Usulan pesan commit
+```text
+docs: tambah README dan uji kriteria penerimaan Tahap 8
+```
