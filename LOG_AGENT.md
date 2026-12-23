@@ -543,3 +543,56 @@ tests/test_seed.py::test_sec03_seed_tanpa_password_env_ditolak[DEMO_STAFF_PASSWO
 ```text
 feat: tambah model prediksi RandomForest dan layar Prediksi Tahap 5
 ```
+
+## 2026-12-23 — Tahap 6: Rekomendasi, persetujuan, dan layar Rencana produksi
+
+### Prompt
+"Kerjakan hanya Tahap 6: core/plans.py, tombol Setujui di layar Prediksi, dan layar Rencana produksi sesuai PRD bagian 9. Rekomendasi = prediksi x 1,05 dibulatkan ke atas (62,4 menjadi 66). Tampilkan prediksi dan rata-rata 4 minggu berdampingan. Penuhi RP-01 sampai RP-06, termasuk isian manual untuk varian tanpa riwayat. Uji terutama RP-03, RP-05, dan RP-06. Catat di LOG_AGENT.md, usulkan commit, lalu berhenti."
+
+### File yang dibuat/diubah
+- `core/plans.py` — `hitung_rekomendasi()`, `buat_rencana_draf()`, `approve_plan()`, `setujui_prediksi()`, `batalkan_persetujuan()`, `ambil_rencana_tanggal()`.
+- `pages_app/prediksi.py` — tabel hasil menampilkan prediksi, rata-rata 4 minggu, dan rekomendasi berdampingan; formulir tinjau jumlah/alasan dan tombol Setujui; isian manual untuk varian tanpa riwayat.
+- `pages_app/rencana_produksi.py` — rencana per tanggal; staf hanya melihat rencana disetujui; manajer melihat draf dan disetujui serta dapat membatalkan persetujuan setelah konfirmasi.
+- `core/model.py` — hasil `predict()` menyertakan `rata4minggu` per varian agar dapat ditampilkan berdampingan dengan prediksi.
+- `tests/test_plans.py` — uji RP-01 s.d. RP-06 dan isian manual tanpa antarmuka.
+- `tests/test_pages_tahap6.py` — uji AppTest tombol Setujui, RP-03, RP-05, RP-06, dan isian manual.
+- `LOG_AGENT.md` — catatan ini.
+
+### Aturan yang diterapkan
+- RP-01: rekomendasi = prediksi x 1,05 dibulatkan ke atas memakai `Decimal` + `ROUND_CEILING`; contoh 62,4 menjadi 66.
+- RP-02: `buat_rencana_draf()` menyimpan rencana baru dengan status `draf`, `jumlah_disetujui`/`approved_by`/`approved_at` NULL. Draf yang sudah ada diperbarui; rencana berstatus `disetujui` tidak ditimpa.
+- RP-03: bila jumlah yang disetujui berbeda dari rekomendasi, alasan wajib diisi. Tanpa alasan, `approve_plan()` dan `setujui_prediksi()` menolak dengan pesan "Alasan perubahan jumlah wajib diisi." Pada `setujui_prediksi()`, satu baris salah membatalkan seluruh penyimpanan (tidak ada persetujuan sebagian).
+- RP-04: persetujuan mengisi `approved_by` dengan id manajer dan `approved_at` dengan waktu lokal `YYYY-MM-DD HH:MM:SS`. Hanya peran manajer yang boleh menyetujui atau membatalkan (dijaga di halaman dan di `core/plans.py`).
+- RP-05: prediksi ulang lalu klik Setujui tidak mengubah baris `production_plans` yang sudah `disetujui` (jumlah, alasan, `prediction_id`, `approved_by`, `approved_at` tetap); baris tersebut dihitung sebagai `dilewati`. Pembatalan persetujuan wajib dikonfirmasi dan mengembalikan status ke `draf` serta mengosongkan `approved_by`/`approved_at`.
+- RP-06: layar Rencana produksi memanggil `ambil_rencana_tanggal(..., hanya_disetujui=True)` untuk staf, sehingga draf tidak tampil dan tidak ada tombol pembatalan. Manajer dapat melihat draf dan disetujui.
+- Isian manual: varian tanpa riwayat tidak punya angka prediksi; jumlah manual wajib diisi. Rencana manual memakai `prediction_id = NULL`, `rekomendasi = jumlah manual`, dan alasan default "Diisi manual (tanpa riwayat)." Jumlah manual pecahan, negatif, atau kosong ditolak.
+- Tampilan Prediksi: kolom Prediksi terjual, Rata-rata 4 minggu, dan Rekomendasi tampil berdampingan pada tabel hasil; formulir Setujui menampilkan jumlah default sesuai rekomendasi dan kolom alasan perubahan.
+
+### Masalah dan perbaikan
+1. Tidak ada uji Tahap 6 yang gagal pada eksekusi pertama.
+2. Validasi string jumlah di `_ke_jumlah()` diperketat dengan regex `[+-]?\d+` agar input seperti `"--5"` tidak menimbulkan pesan error internal.
+
+### Hasil pytest (asli)
+Perintah: `.\.venv\Scripts\python.exe -m pytest -v`
+
+```text
+collected 99 items
+tests/test_pages_tahap6.py::test_setujui_di_layar_prediksi_membuat_rencana_disetujui PASSED
+tests/test_pages_tahap6.py::test_rp03_layar_prediksi_menolak_ubah_jumlah_tanpa_alasan PASSED
+tests/test_pages_tahap6.py::test_rp05_rp06_layar_rencana_produksi_staf_dan_manajer PASSED
+tests/test_pages_tahap6.py::test_isian_manual_varian_tanpa_riwayat_di_layar_prediksi PASSED
+tests/test_plans.py::test_rp01_rekomendasi_prediksi_kali_1_05_dibulatkan_ke_atas PASSED
+tests/test_plans.py::test_rp02_rp04_draf_lalu_disetujui_mencatat_siapa_dan_kapan PASSED
+tests/test_plans.py::test_rp03_ubah_jumlah_tanpa_alasan_ditolak PASSED
+tests/test_plans.py::test_rp05_rencana_disetujui_tidak_tertimpa_dan_pembatalan_dikonfirmasi PASSED
+tests/test_plans.py::test_rp06_hanya_rencana_disetujui_yang_dikembalikan_untuk_staf PASSED
+tests/test_plans.py::test_isian_manual_untuk_varian_tanpa_riwayat PASSED
+tests/test_plans.py::test_rata_rata_4_minggu_hasil_prediksi_berdampingan_dengan_prediksi PASSED
+...
+============================= 99 passed in 49.42s =============================
+```
+
+### Usulan pesan commit
+```text
+feat: tambah rekomendasi, persetujuan, dan layar Rencana produksi Tahap 6
+```

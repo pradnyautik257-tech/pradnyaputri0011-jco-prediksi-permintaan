@@ -1,4 +1,7 @@
-"""Layar Prediksi: tanggal target, promo, libur, hasil (PRD bagian 4 dan 8)."""
+"""Layar Prediksi: tanggal target, promo, libur, hasil, Setujui.
+
+Aturan mengikuti PRD bagian 4, 8, dan 9.
+"""
 
 from datetime import date
 
@@ -8,6 +11,7 @@ import streamlit as st
 from core import config
 from core.auth import periksa_peran
 from core.model import predict
+from core.plans import hitung_rekomendasi, setujui_prediksi
 
 JUDUL = "Prediksi"
 PERAN_DIIZINKAN = ("manajer",)
@@ -83,11 +87,21 @@ def tampilkan(user: dict | None) -> None:
     tabel = []
     for baris in hasil["hasil"]:
         prediksi = baris["prediksi"]
+        rata = baris.get("rata4minggu")
+        rekomendasi = (
+            hitung_rekomendasi(prediksi) if prediksi is not None else None
+        )
         tabel.append(
             {
                 "Varian": baris["varian"],
                 "Prediksi terjual": (
                     round(prediksi, 2) if prediksi is not None else "-"
+                ),
+                "Rata-rata 4 minggu": (
+                    round(rata, 2) if rata is not None else "-"
+                ),
+                "Rekomendasi": (
+                    rekomendasi if rekomendasi is not None else "-"
                 ),
                 "Keterangan": baris["label"],
             }
@@ -97,4 +111,89 @@ def tampilkan(user: dict | None) -> None:
         f"Waktu prediksi: {hasil['waktu_detik']:.3f} detik "
         f"(latih {hasil['jumlah_latih']} baris, uji {hasil['jumlah_uji']} baris)."
     )
-    st.caption("Persetujuan rencana produksi akan tersedia pada tahap berikutnya.")
+
+    st.markdown("#### Tinjau dan setujui rencana")
+    st.caption(
+        "Rekomendasi = prediksi x 1,05 dibulatkan ke atas. Alasan wajib "
+        "diisi bila jumlah diubah dari rekomendasi."
+    )
+    kunci_dasar = f"{hasil['tanggal']}_{hasil['run_id']}"
+    input_rencana = []
+    with st.form(f"form_setujui_{kunci_dasar}"):
+        for baris in hasil["hasil"]:
+            product_id = baris["product_id"]
+            prediksi = baris["prediksi"]
+            rata = baris.get("rata4minggu")
+            kolom_info, kolom_jumlah, kolom_alasan = st.columns([3, 2, 2])
+            with kolom_info:
+                st.markdown(f"**{baris['varian']}**")
+                st.caption(
+                    "Prediksi: "
+                    + (f"{prediksi:.2f}" if prediksi is not None else "-")
+                    + " | Rata-rata 4 minggu: "
+                    + (f"{rata:.2f}" if rata is not None else "-")
+                )
+            with kolom_jumlah:
+                if prediksi is not None:
+                    rekomendasi = hitung_rekomendasi(prediksi)
+                    jumlah = st.number_input(
+                        "Jumlah disetujui",
+                        min_value=0,
+                        step=1,
+                        value=int(rekomendasi),
+                        key=f"jumlah_{kunci_dasar}_{product_id}",
+                    )
+                else:
+                    jumlah = st.number_input(
+                        "Jumlah manual",
+                        min_value=0,
+                        step=1,
+                        value=None,
+                        key=f"jumlah_{kunci_dasar}_{product_id}",
+                    )
+            with kolom_alasan:
+                alasan = st.text_input(
+                    "Alasan perubahan"
+                    + ("" if prediksi is not None else " (opsional)"),
+                    key=f"alasan_{kunci_dasar}_{product_id}",
+                )
+            input_rencana.append(
+                {
+                    "product_id": product_id,
+                    "jumlah": jumlah,
+                    "alasan": alasan,
+                }
+            )
+
+        if st.form_submit_button("Setujui", key="tombol_setujui_prediksi"):
+            penyesuaian = {
+                item["product_id"]: {
+                    "jumlah": item["jumlah"],
+                    "alasan": item["alasan"],
+                }
+                for item in input_rencana
+            }
+            try:
+                hasil_setujui = setujui_prediksi(
+                    hasil,
+                    user,
+                    penyesuaian=penyesuaian,
+                    db_path=config.DB_PATH,
+                )
+            except PermissionError:
+                st.error("Akses ditolak.")
+            except Exception:
+                st.error(PESAN_PROSES_GAGAL)
+            else:
+                for kesalahan in hasil_setujui["kesalahan"]:
+                    st.error(kesalahan)
+                if hasil_setujui["disetujui"]:
+                    st.success(
+                        f"{hasil_setujui['disetujui']} rencana produksi "
+                        "disetujui."
+                    )
+                if hasil_setujui["dilewati"]:
+                    st.info(
+                        f"{hasil_setujui['dilewati']} rencana sudah "
+                        "disetujui sebelumnya dan tidak diubah."
+                    )

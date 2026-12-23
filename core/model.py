@@ -132,6 +132,18 @@ def _vektor(fitur: dict) -> list:
     return [fitur[nama] for nama in FITUR]
 
 
+def _rata_rata_4_minggu(
+    riwayat: dict[date, dict], tanggal: date
+) -> float | None:
+    """Rata-rata terjual hari yang sama dari minggu yang tersedia."""
+    nilai = []
+    for minggu in range(1, SAME_DAY_WEEKS + 1):
+        tanggal_sama = tanggal - timedelta(days=SAME_DAY_GAP * minggu)
+        if tanggal_sama in riwayat:
+            nilai.append(riwayat[tanggal_sama]["terjual"])
+    return sum(nilai) / len(nilai) if nilai else None
+
+
 def _kumpulkan_baris(peta: dict) -> list[dict]:
     """Kumpulkan baris latih/uji yang fiturnya lengkap."""
     baris_semua = []
@@ -299,6 +311,7 @@ def predict(tanggal, promo=0, libur=0, db_path=None) -> dict:
                             "product_id": product_id,
                             "varian": baris_produk["nama"],
                             "prediksi": None,
+                            "rata4minggu": None,
                             "label": LABEL_MANUAL,
                             "sumber": "manual",
                             "run_id": None,
@@ -319,6 +332,7 @@ def predict(tanggal, promo=0, libur=0, db_path=None) -> dict:
 
                 if fitur is not None:
                     nilai = max(0.0, float(model.predict([_vektor(fitur)])[0]))
+                    rata4minggu = fitur["rata4minggu"]
                     label = LABEL_MODEL
                     sumber = "model"
                     run_id = info_latih["run_id"]
@@ -327,6 +341,7 @@ def predict(tanggal, promo=0, libur=0, db_path=None) -> dict:
                     nilai = max(
                         0.0, sum(nilai_riwayat) / len(nilai_riwayat)
                     )
+                    rata4minggu = _rata_rata_4_minggu(riwayat, target)
                     label = LABEL_BELUM_CUKUP
                     sumber = "rata-rata"
                     run_id = None
@@ -351,6 +366,7 @@ def predict(tanggal, promo=0, libur=0, db_path=None) -> dict:
                         "product_id": product_id,
                         "varian": baris_produk["nama"],
                         "prediksi": nilai,
+                        "rata4minggu": rata4minggu,
                         "label": label,
                         "sumber": sumber,
                         "run_id": run_id,
