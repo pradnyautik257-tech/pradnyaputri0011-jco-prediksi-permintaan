@@ -728,3 +728,76 @@ tests/test_seed.py::test_sec03_seed_tanpa_password_env_ditolak[DEMO_STAFF_PASSWO
 ```text
 docs: tambah README dan uji kriteria penerimaan Tahap 8
 ```
+
+## 2026-12-23 — Perapihan UI/UX J.CO SmartBake (hanya tampilan)
+
+### Prompt
+"Baca AGENTS.md dan PRD.md. Percantik tampilan UI/UX aplikasi J.CO SmartBake agar elegan, modern, dan hangat. Hanya ubah tampilan: jangan menambah fitur atau mengubah logika, database, model, dan hak akses. Warna: cokelat glasir #5A3324, espresso #2A1B14, krem almond #F3E6D3, putih hangat #FAF7F2, emas karamel #B8863B. Logo assets/logo_jco.png di halaman Masuk dan sidebar; jangan digambar ulang/diubah warna/direnggangkan; bila tidak ada tampilkan teks 'J.CO SmartBake' dan beri tahu. Tambahkan keterangan 'Studi kasus akademik, bukan produk resmi J.CO'. Desain: kartu Masuk di tengah, sidebar gelap dengan menu aktif jelas, kartu Dashboard sejajar, tabel rapi, satu tombol utama per halaman, sudut membulat, bayangan halus, satu font, tanpa animasi berlebihan. Pakai .streamlit/config.toml dan satu file CSS/fungsi tema bersama. Terbaca di laptop/ponsel (NF-04), status tidak hanya warna (NF-05), kontras cukup. Tampilkan rencana dulu dan tunggu persetujuan; setelah dikerjakan jalankan pytest, tampilkan hasil asli, beri daftar halaman untuk dicek, catat di LOG_AGENT.md, usulkan pesan commit."
+
+### File yang dibuat/diubah
+- `.streamlit/config.toml` — tema dasar Streamlit: latar `#FAF7F2`, warna utama `#5A3324`, latar sekunder `#F3E6D3`, teks `#2A1B14`, font sans serif, statistik penggunaan nonaktif.
+- `core/ui.py` — satu sumber tema bersama: token warna, CSS global, helper `muat_tema()`, `tampilkan_merek()`, `tampilkan_keterangan()`, `logo_tersedia()`, `ikon_halaman()`.
+- `assets/.gitkeep` — folder untuk logo asli `assets/logo_jco.png`.
+- `app.py` — memuat tema, ikon halaman dari logo/fallback, sidebar memakai merek dan keterangan akademik; logika menu/peran/keluar tidak berubah.
+- `pages_app/masuk.py` — kartu masuk di tengah dengan merek/logo, keterangan akademik, subjudul, form lega, tombol Masuk utama.
+- `pages_app/dashboard.py` — warna grafik memakai palet tema; kartu metrik, tabel, dan unduhan mengikuti CSS bersama; perhitungan dan query tidak berubah.
+- `pages_app/input_penjualan.py` — tombol Simpan menjadi tombol utama, tabel lebar penuh, label unggahan diperjelas "(maksimal 2 MB)".
+- `pages_app/varian.py` — tombol Tambah menjadi tombol utama, tabel lebar penuh.
+- `pages_app/prediksi.py` — tombol Setujui menjadi tombol utama, tabel lebar penuh.
+- `pages_app/rencana_produksi.py` — tabel lebar penuh, tombol pembatalan tetap sekunder dan tetap memerlukan konfirmasi.
+- `LOG_AGENT.md` — catatan ini.
+- Tidak ada perubahan pada database, `core/auth.py`, `core/sales.py`, `core/model.py`, `core/plans.py`, atau aturan hak akses.
+
+### Desain yang diterapkan
+- Palet: cokelat glasir `#5A3324` untuk tombol utama/judul, espresso `#2A1B14` untuk sidebar/teks, krem almond `#F3E6D3` untuk kartu/metrik/sorotan, putih hangat `#FAF7F2` untuk latar, emas karamel `#B8863B` hanya untuk aksen garis/tepi dan garis grafik.
+- Font: satu stack sans-serif bersih (`Segoe UI`, `Inter`, `system-ui`, sans-serif); tidak memuat font eksternal.
+- Sudut membulat 12–24 px, bayangan halus, tanpa animasi berlebihan.
+- Halaman Masuk: kartu terpusat maksimal 440 px dengan logo/teks merek, keterangan akademik, subjudul, input lega, tombol Masuk cokelat penuh lebar.
+- Sidebar: latar espresso, teks terang kontras tinggi, merek dan keterangan akademik di atas, garis pemisah halus; menu aktif ditandai latar krem, garis kiri emas, teks tebal, dan penanda teks `▸` (bukan hanya warna).
+- Dashboard: kartu ringkasan krem dengan tepi atas emas, grafik Altair dengan teks/sumbu cokelat dan latar kartu; seri prediksi vs realisasi tetap memakai pola garis putus-putus, bentuk titik, dan legenda teks (NF-05).
+- Tombol utama per halaman: Masuk, Simpan (Input penjualan), Tambah (Varian), Setujui (Prediksi). Tombol lain bergaya sekunder/outline.
+- NF-04: media query `max-width: 760px` menumpuk kolom, mengecilkan padding/judul, memberi jarak atas 3,8 rem agar judul tidak tertutup header, serta menjaga grafik/tabel tetap dalam lebar kontainer.
+- NF-05: status di tabel tetap teks `Ya`/`Tidak`; menu aktif memakai penanda teks dan garis tepi; grafik tidak hanya mengandalkan warna.
+- Kontras: teks terang di sidebar gelap dan teks krem di tombol cokelat memiliki kontras tinggi; emas dipakai untuk aksen non-teks.
+
+### Logo
+- Saat pengerjaan, `assets/logo_jco.png` **tidak ditemukan** di workspace (folder `assets/` belum ada; gambar yang ditempel di percakapan tidak tersimpan sebagai file proyek).
+- Sesuai instruksi, UI memakai fallback teks **"J.CO SmartBake"** dan tidak menggambar ulang/mengubah logo.
+- `tampilkan_merek()` memeriksa `assets/logo_jco.png` setiap kali halaman dijalankan; begitu file asli diletakkan di path tersebut, logo otomatis tampil di kartu Masuk dan sidebar dengan `st.image(..., width=angka)` sehingga rasio aslinya terjaga.
+- Pengguna sudah diberi tahu bahwa file logo belum ada di workspace.
+
+### Masalah dan perbaikan saat pemeriksaan visual
+1. Aturan font awal memakai `.stApp *` sehingga menimpa font ikon Material: ikon mata password dan ikon sidebar berubah menjadi teks ligatur ("visibility", "keyboard_double_arrow_left"). Penyebab: selector terlalu luas. Diperbaiki dengan membatasi font ke elemen teks/input dan `button p`, bukan seluruh elemen. Ikon kembali normal.
+2. Teks tombol utama sempat gelap di atas cokelat karena aturan global `stMarkdownContainer p` mengalahkan warna tombol. Penyebab: warna `<p>` di dalam tombol tidak diatur khusus. Diperbaiki dengan aturan `[data-testid="stBaseButton-primary"] p` berwarna `#FAF7F2` dan aturan terpisah untuk tombol sekunder/sidebar. Tombol Masuk kini kontras.
+3. Judul halaman di layar ponsel tertutup header Streamlit karena padding atas mobile 1,2 rem. Diperbaiki menjadi 3,8 rem pada media query.
+4. Label bawaan file uploader menampilkan "200MB per file" yang membingungkan dibanding batas validasi 2 MB. Label diubah menjadi "Pilih file CSV (maksimal 2 MB)" (hanya teks tampilan; validasi tetap di `core/sales.py`).
+5. Kartu Masuk sempat menampilkan urutan keterangan sebelum subjudul; dirapikan menjadi merek → keterangan akademik → subjudul → form.
+
+### Verifikasi
+- Pemeriksaan visual browser desktop: halaman Masuk, Input penjualan, Varian, Prediksi, Dashboard; sidebar dan menu aktif tampil benar, tombol utama kontras, tabel/kartu rapi.
+- Pemeriksaan visual browser mobile 390×844: kartu Masuk tidak terpotong, form dan tombol penuh lebar, halaman Input penjualan dapat digulir dan tabel tetap terbaca. Media query yang sama berlaku untuk semua halaman.
+- Pemeriksaan teknis: `110 passed` pada pytest setelah perubahan tampilan.
+
+### Hasil pytest (asli)
+Perintah: `.\.venv\Scripts\python.exe -m pytest -q`
+
+```text
+........................................................................ [ 65%]
+...................................... [100%]
+110 passed in 51.24s
+```
+
+### Daftar halaman untuk dicek pengguna
+1. Masuk (desktop dan ponsel) — kartu terpusat, logo/teks merek, keterangan akademik, tombol Masuk kontras.
+2. Input penjualan — tanggal, tabel manual, tombol Simpan utama, area unggah CSV.
+3. Rencana produksi — filter tanggal, tabel rencana, tombol pembatalan khusus manajer.
+4. Varian — tabel varian, form tambah, expander ubah/nonaktifkan.
+5. Prediksi — form target, hasil, tombol Setujui utama.
+6. Dashboard — kartu ringkasan, grafik bertema, MAE, tabel, unduh CSV.
+7. Sidebar — menu sesuai peran staf/manajer, menu aktif, tombol Keluar.
+8. Setelah menaruh file asli di `assets/logo_jco.png` — logo tampil di Masuk dan sidebar tanpa mengubah kode.
+
+### Usulan pesan commit
+```text
+style: percantik tampilan UI dengan tema krem dan cokelat
+```

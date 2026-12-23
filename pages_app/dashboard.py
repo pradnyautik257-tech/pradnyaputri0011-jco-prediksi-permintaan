@@ -12,6 +12,7 @@ from core import config
 from core.auth import periksa_peran
 from core.db import get_connection
 from core.sales import daftar_varian
+from core.ui import WARNA
 
 JUDUL = "Dashboard"
 PERAN_DIIZINKAN = ("manajer",)
@@ -314,14 +315,31 @@ def tampilkan(user: dict | None) -> None:
     df_harian["tanggal"] = pd.to_datetime(df_harian["tanggal"])
     grafik_harian = (
         alt.Chart(df_harian)
-        .mark_bar(color="#2f6f4e")
+        .mark_bar(
+            color=WARNA["cokelat"],
+            cornerRadiusTopLeft=6,
+            cornerRadiusTopRight=6,
+        )
         .encode(
             x=alt.X(
                 "tanggal:T",
                 title="Tanggal",
-                axis=alt.Axis(labelAngle=-45, labelOverlap=False),
+                axis=alt.Axis(
+                    labelAngle=-45,
+                    labelOverlap=False,
+                    labelColor=WARNA["espresso"],
+                    titleColor=WARNA["cokelat"],
+                ),
             ),
-            y=alt.Y("terjual:Q", title="Total terjual"),
+            y=alt.Y(
+                "terjual:Q",
+                title="Total terjual",
+                axis=alt.Axis(
+                    labelColor=WARNA["espresso"],
+                    titleColor=WARNA["cokelat"],
+                    gridColor="#EADBC8",
+                ),
+            ),
             tooltip=[
                 alt.Tooltip("tanggal:T", title="Tanggal", format="%Y-%m-%d"),
                 alt.Tooltip("terjual:Q", title="Terjual", format=","),
@@ -329,7 +347,7 @@ def tampilkan(user: dict | None) -> None:
                 alt.Tooltip("stok_habis:Q", title="Baris stok habis"),
             ],
         )
-        .properties(height=300)
+        .properties(height=300, background=WARNA["kartu"])
     )
     st.altair_chart(
         grafik_harian, width="stretch", key="grafik_penjualan_harian"
@@ -364,15 +382,47 @@ def tampilkan(user: dict | None) -> None:
         # bukan hanya warna; legenda juga memuat teks nama seri.
         grafik_banding = (
             alt.Chart(panjang)
-            .mark_line(point=alt.OverlayMarkDef(size=70, filled=True))
+            .mark_line(
+                point=alt.OverlayMarkDef(
+                    size=80, filled=True, strokeWidth=1.5
+                ),
+                strokeWidth=2.5,
+            )
             .encode(
                 x=alt.X(
                     "tanggal:T",
                     title="Tanggal",
-                    axis=alt.Axis(labelAngle=-45, labelOverlap=False),
+                    axis=alt.Axis(
+                        labelAngle=-45,
+                        labelOverlap=False,
+                        labelColor=WARNA["espresso"],
+                        titleColor=WARNA["cokelat"],
+                    ),
                 ),
-                y=alt.Y("nilai:Q", title="Jumlah terjual"),
-                color=alt.Color("Seri:N", title="Keterangan"),
+                y=alt.Y(
+                    "nilai:Q",
+                    title="Jumlah terjual",
+                    axis=alt.Axis(
+                        labelColor=WARNA["espresso"],
+                        titleColor=WARNA["cokelat"],
+                        gridColor="#EADBC8",
+                    ),
+                ),
+                color=alt.Color(
+                    "Seri:N",
+                    title="Keterangan",
+                    scale=alt.Scale(
+                        domain=[
+                            "Prediksi tersimpan",
+                            "Realisasi (terjual)",
+                        ],
+                        range=[WARNA["cokelat"], WARNA["emas"]],
+                    ),
+                    legend=alt.Legend(
+                        labelColor=WARNA["espresso"],
+                        titleColor=WARNA["cokelat"],
+                    ),
+                ),
                 strokeDash=alt.StrokeDash("Seri:N", title="Keterangan"),
                 shape=alt.Shape("Seri:N", title="Keterangan"),
                 tooltip=[
@@ -383,7 +433,7 @@ def tampilkan(user: dict | None) -> None:
                     alt.Tooltip("nilai:Q", title="Jumlah", format=".2f"),
                 ],
             )
-            .properties(height=300)
+            .properties(height=300, background=WARNA["kartu"])
         )
         st.altair_chart(
             grafik_banding,

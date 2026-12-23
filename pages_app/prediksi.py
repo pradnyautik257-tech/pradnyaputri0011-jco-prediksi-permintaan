@@ -106,7 +106,7 @@ def tampilkan(user: dict | None) -> None:
                 "Keterangan": baris["label"],
             }
         )
-    st.dataframe(pd.DataFrame(tabel), hide_index=True)
+    st.dataframe(pd.DataFrame(tabel), hide_index=True, width="stretch")
     st.caption(
         f"Waktu prediksi: {hasil['waktu_detik']:.3f} detik "
         f"(latih {hasil['jumlah_latih']} baris, uji {hasil['jumlah_uji']} baris)."
@@ -165,7 +165,9 @@ def tampilkan(user: dict | None) -> None:
                 }
             )
 
-        if st.form_submit_button("Setujui", key="tombol_setujui_prediksi"):
+        if st.form_submit_button(
+            "Setujui", key="tombol_setujui_prediksi", type="primary"
+        ):
             penyesuaian = {
                 item["product_id"]: {
                     "jumlah": item["jumlah"],

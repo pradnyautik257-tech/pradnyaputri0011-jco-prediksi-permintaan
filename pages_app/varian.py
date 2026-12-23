@@ -45,6 +45,7 @@ def tampilkan(user: dict | None) -> None:
                 for varian in daftar
             ],
             hide_index=True,
+            width="stretch",
         )
 
     st.markdown("#### Tambah varian")
@@ -57,7 +58,9 @@ def tampilkan(user: dict | None) -> None:
             value=10000,
             key="harga_varian_baru",
         )
-        if st.form_submit_button("Tambah", key="tombol_tambah_varian"):
+        if st.form_submit_button(
+            "Tambah", key="tombol_tambah_varian", type="primary"
+        ):
             try:
                 tambah_varian(nama_baru, harga_baru, db_path=config.DB_PATH)
             except ValueError as galat:

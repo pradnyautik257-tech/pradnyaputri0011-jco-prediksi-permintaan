@@ -5,6 +5,12 @@ import streamlit as st
 from core import config
 from core.auth import periksa_peran
 from core.db import init_db
+from core.ui import (
+    ikon_halaman,
+    muat_tema,
+    tampilkan_keterangan,
+    tampilkan_merek,
+)
 from pages_app import (
     dashboard,
     input_penjualan,
@@ -30,7 +36,12 @@ def keluar() -> None:
 
 
 def main() -> None:
-    st.set_page_config(page_title="J.CO SmartBake", layout="wide")
+    st.set_page_config(
+        page_title="J.CO SmartBake",
+        page_icon=ikon_halaman(),
+        layout="wide",
+    )
+    muat_tema()
     init_db(config.DB_PATH)
 
     user = st.session_state.get("user")
@@ -47,14 +58,17 @@ def main() -> None:
     ]
     daftar_label = [label for label, _ in halaman_boleh]
 
-    st.sidebar.title("J.CO SmartBake")
-    st.sidebar.caption(f"Masuk sebagai {user['username']} ({user['role']})")
-    label_terpilih = st.sidebar.radio(
-        "Navigasi", daftar_label, key="halaman"
-    )
-    if st.sidebar.button("Keluar", key="tombol_keluar"):
-        keluar()
-        st.rerun()
+    with st.sidebar:
+        with st.container(key="sidebar_brand"):
+            tampilkan_merek(ukuran_logo=104)
+            tampilkan_keterangan()
+        st.caption(f"Masuk sebagai {user['username']} ({user['role']})")
+        label_terpilih = st.radio(
+            "Navigasi", daftar_label, key="halaman"
+        )
+        if st.button("Keluar", key="tombol_keluar", width="stretch"):
+            keluar()
+            st.rerun()
 
     for label, modul in halaman_boleh:
         if label == label_terpilih:

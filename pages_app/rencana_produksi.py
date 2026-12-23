@@ -72,7 +72,7 @@ def tampilkan(user: dict | None) -> None:
                 "Waktu persetujuan": rencana["approved_at"] or "-",
             }
         )
-    st.dataframe(pd.DataFrame(tabel), hide_index=True)
+    st.dataframe(pd.DataFrame(tabel), hide_index=True, width="stretch")
 
     if user.get("role") == "manajer":
         disetujui = [

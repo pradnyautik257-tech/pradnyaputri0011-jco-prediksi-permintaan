@@ -122,7 +122,7 @@ def tampilkan(user: dict | None) -> None:
         "Baris berstatus Ubah memperbarui data lama; baris Baru menambah data."
     )
 
-    if st.button("Simpan", key="tombol_simpan_penjualan"):
+    if st.button("Simpan", key="tombol_simpan_penjualan", type="primary"):
         peta_id = {v["nama"].casefold(): v["id"] for v in varian_aktif}
         jumlah_tersimpan = 0
         daftar_kesalahan: list[str] = []
@@ -196,7 +196,9 @@ def tampilkan(user: dict | None) -> None:
         )
 
     unggahan = st.file_uploader(
-        "Pilih file CSV", type=["csv"], key="unggah_csv"
+        "Pilih file CSV (maksimal 2 MB)",
+        type=["csv"],
+        key="unggah_csv",
     )
     if unggahan is None:
         for kunci in ("sidik_csv", "hasil_csv", "csv_tersimpan"):
@@ -244,6 +246,7 @@ def tampilkan(user: dict | None) -> None:
                 ]
             ),
             hide_index=True,
+            width="stretch",
         )
 
     if valid:
@@ -265,6 +268,7 @@ def tampilkan(user: dict | None) -> None:
                     ]
                 ),
                 hide_index=True,
+                width="stretch",
             )
 
         if st.session_state.get("csv_tersimpan"):
