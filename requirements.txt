@@ -1,6 +1,6 @@
 streamlit>=1.40
 pandas>=2.2
-scikit-learn>=1.5
+scikit-learn==1.6.1
 bcrypt>=4.2
 python-dotenv>=1.0
 pytest>=8.0

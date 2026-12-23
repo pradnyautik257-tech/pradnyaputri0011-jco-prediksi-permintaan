@@ -396,3 +396,150 @@ tests/test_seed.py::test_sec03_seed_tanpa_password_env_ditolak[DEMO_STAFF_PASSWO
 ```text
 feat: tambah layar varian, input penjualan, validasi, dan contoh CSV Tahap 4
 ```
+
+## 2026-12-23 — Tahap 5: Model prediksi dan layar Prediksi
+
+### Prompt
+"Kerjakan hanya Tahap 5: core/model.py dan layar Prediksi sesuai PRD bagian 8. Pakai RandomForestRegressor(random_state=42) dengan fitur persis seperti PRD. Fitur hanya dari data sebelum tanggal target. Data uji adalah 30 hari terakhir, dibagi menurut waktu. Simpan MAE model dan baseline setiap pelatihan. Penuhi AI-01 sampai AI-06 dan ukur waktu prediksi untuk NF-01. Tombol Setujui dikerjakan di Tahap 6. Buat uji kebocoran data: mengubah data pada atau setelah tanggal target tidak boleh mengubah hasil prediksi. Laporkan MAE asli; jika model kalah dari baseline, tampilkan apa adanya dan jangan mengubah data agar hasilnya terlihat bagus. Catat di LOG_AGENT.md, usulkan commit, lalu berhenti."
+
+### File yang dibuat/diubah
+- `core/model.py` — fitur, `train_model()`, `predict()`, peringatan H-1, penyimpanan `model_runs` dan `predictions`.
+- `pages_app/prediksi.py` — layar Prediksi manajer: tanggal target, promo, libur, tombol Prediksi, hasil per varian, MAE model vs baseline, peringatan, waktu prediksi. Tombol Setujui belum dibuat (Tahap 6).
+- `requirements.txt` — `scikit-learn` dikunci ke `1.6.1` karena versi 1.10.0 gagal memuat DLL di lingkungan ini akibat kebijakan Application Control Windows.
+- `tests/test_model.py` — uji AI-01 s.d. AI-06, kebocoran data, NF-01, dan data sintetis.
+- `tests/test_pages_tahap5.py` — uji AppTest layar Prediksi dan tampilan model yang lebih buruk dari baseline.
+- `LOG_AGENT.md` — catatan ini.
+
+### Model dan fitur yang diterapkan
+- Algoritma: `RandomForestRegressor(random_state=42)` dengan parameter lain bawaan; tidak ada tuning untuk mempercantik hasil.
+- Fitur (13 kolom, urutan tetap `FITUR`): `varian` (dikodekan sebagai id varian), `hari` (0 Senin–6 Minggu), `bulan` (1–12), `promo`, `libur`, `lag_1` s.d. `lag_7` (terjual 1–7 hari sebelum tanggal baris), dan `rata4minggu` (rata-rata terjual pada hari yang sama 4 minggu sebelumnya: H-7, H-14, H-21, H-28).
+- Hanya penjualan varian aktif dengan `tanggal < tanggal_target` yang diambil; baris fitur hanya dibuat bila seluruh tanggal H-1 s.d. H-7 dan H-7, H-14, H-21, H-28 tersedia.
+- 28 hari pertama menjadi pembentuk fitur. Dari 180 hari: 152 tanggal berfitur; 30 tanggal terakhir menjadi data uji dan sisanya data latih. Untuk 8 varian: 976 baris latih, 240 baris uji (122 hari latih dan 30 hari uji per varian).
+- Baseline: rata-rata terjual hari yang sama 4 minggu sebelumnya (`rata4minggu`). MAE model dan baseline dihitung dengan `mean_absolute_error` pada data uji dan disimpan ke `model_runs` setiap pelatihan berhasil.
+- `predict()` melatih model dari data sebelum tanggal target lalu menyimpan satu baris `model_runs` dan baris `predictions`. Varian dengan riwayat < 28 hari memakai rata-rata terjual yang tersedia berlabel "data belum cukup" dengan `run_id` NULL. Varian tanpa riwayat tidak diberi angka, berlabel "Belum ada riwayat; isi manual." dan tidak disimpan ke `predictions` (untuk input manual Tahap 6). Semua angka prediksi dijaga >= 0.
+- AI-06: `predict()` memeriksa apakah semua varian aktif memiliki data pada H-1; bila tidak, hasil berisi peringatan "Data hari sebelumnya belum diisi."
+- Bila model tidak dapat membentuk fitur untuk tanggal target karena lag kalender belum lengkap (misalnya target besok tetapi data hari ini belum diisi), varian memakai rata-rata tersedia berlabel "data belum cukup" disertai peringatan H-1. Tanggal target default layar adalah hari ini karena data seed berakhir kemarin (H+1).
+
+### Hasil model asli pada data seed (180 hari, target 2026-12-23)
+Dijalankan pada database sementara berisi data seed:
+```text
+target=2026-12-23 MAE_model=3.444208 MAE_baseline=5.686458 waktu=0.7340s latih=976 uji=240 peringatan=None
+  label: ['Model RandomForest']
+target=2026-12-24 MAE_model=3.444208 MAE_baseline=5.686458 waktu=0.6668s latih=976 uji=240 peringatan='Data hari sebelumnya belum diisi.'
+  label: ['data belum cukup']
+```
+- MAE dilaporkan apa adanya: model 3,444208 dan baseline 5,686458 pada data uji 30 hari terakhir. Tidak ada data yang diubah untuk memperbaiki angka.
+- NF-01: prediksi 8 varian (termasuk pelatihan) selesai sekitar 0,67–0,73 detik, di bawah target 5 detik.
+- Uji kebocoran AI-04: mengubah data pada dan setelah tanggal target (termasuk menambah data 8888) tidak mengubah prediksi, MAE, maupun jumlah baris latih/uji.
+
+### Masalah dan perbaikan
+1. `scikit-learn 1.10.0` (versi terbaru hasil `pip install`) gagal diimpor karena DLL `_radius_neighbors_classmode` dan `_target_encoder_fast` diblokir kebijakan Application Control Windows. Diperbaiki dengan memasang `scikit-learn==1.6.1` di `.venv` dan mengunci versi di `requirements.txt`; impor dan pelatihan berhasil.
+2. Uji AI-04 awalnya gagal karena kesalahan uji: salinan database dibuat sebelum prediksi pertama sehingga `run_id` kedua database sama-sama 1. Uji diperbaiki dengan menyalin database setelah prediksi pertama; kode model tidak berubah dan uji lulus.
+
+### Hasil pytest (asli)
+Perintah: `.\.venv\Scripts\python.exe -m pytest -v`
+
+```text
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\wiguna\Documents\AI Dalam Bisnis UAS\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\wiguna\Documents\AI Dalam Bisnis UAS
+plugins: anyio-4.16.0
+collecting ... collected 88 items
+
+tests/test_app.py::test_ak01_sebelum_login_hanya_layar_masuk PASSED      [  1%]
+tests/test_app.py::test_prd12_login_salah_pesan_persis PASSED            [  2%]
+tests/test_app.py::test_ak02_app_menampilkan_pesan_dibatasi_setelah_lima_gagal PASSED [  3%]
+tests/test_app.py::test_ak03_staf_hanya_melihat_menu_yang_diizinkan PASSED [  4%]
+tests/test_app.py::test_ak03_manajer_mendapat_semua_menu_dan_bisa_membukanya PASSED [  5%]
+tests/test_app.py::test_ak04_keluar_menghapus_sesi_dan_kembali_ke_layar_masuk PASSED [  6%]
+tests/test_app.py::test_ak03_setiap_halaman_memeriksa_peran[None-input_penjualan] PASSED [  7%]
+tests/test_app.py::test_ak03_setiap_halaman_memeriksa_peran[None-rencana_produksi] PASSED [  9%]
+tests/test_app.py::test_ak03_setiap_halaman_memeriksa_peran[None-varian] PASSED [ 10%]
+tests/test_app.py::test_ak03_setiap_halaman_memeriksa_peran[None-prediksi] PASSED [ 11%]
+tests/test_app.py::test_ak03_setiap_halaman_memeriksa_peran[None-dashboard] PASSED [ 12%]
+tests/test_app.py::test_ak03_setiap_halaman_memeriksa_peran[staf-input_penjualan] PASSED [ 13%]
+tests/test_app.py::test_ak03_setiap_halaman_memeriksa_peran[staf-rencana_produksi] PASSED [ 14%]
+tests/test_app.py::test_ak03_setiap_halaman_memeriksa_peran[staf-varian] PASSED [ 15%]
+tests/test_app.py::test_ak03_setiap_halaman_memeriksa_peran[staf-prediksi] PASSED [ 17%]
+tests/test_app.py::test_ak03_setiap_halaman_memeriksa_peran[staf-dashboard] PASSED [ 18%]
+tests/test_app.py::test_ak03_setiap_halaman_memeriksa_peran[manajer-input_penjualan] PASSED [ 19%]
+tests/test_app.py::test_ak03_setiap_halaman_memeriksa_peran[manajer-rencana_produksi] PASSED [ 20%]
+tests/test_app.py::test_ak03_setiap_halaman_memeriksa_peran[manajer-varian] PASSED [ 21%]
+tests/test_app.py::test_ak03_setiap_halaman_memeriksa_peran[manajer-prediksi] PASSED [ 22%]
+tests/test_app.py::test_ak03_setiap_halaman_memeriksa_peran[manajer-dashboard] PASSED [ 23%]
+tests/test_auth.py::test_ak01_login_berhasil_mengembalikan_pengguna_tanpa_hash PASSED [ 25%]
+tests/test_auth.py::test_ak02_lima_gagal_dalam_15_menit_lalu_percobaan_berikutnya_ditolak PASSED [ 26%]
+tests/test_auth.py::test_ak02_batas_login_tersimpan_di_tabel_bukan_sesi PASSED [ 27%]
+tests/test_auth.py::test_ak02_blokir_berakhir_setelah_15_menit PASSED    [ 28%]
+tests/test_auth.py::test_ak02_username_lain_tidak_terdampak PASSED       [ 29%]
+tests/test_auth.py::test_ak02_username_tidak_terdaftar_juga_dibatasi PASSED [ 30%]
+tests/test_auth.py::test_ak02_login_berhasil_sebelum_batas_menghapus_riwayat_gagal PASSED [ 31%]
+tests/test_auth.py::test_sec01_password_di_hash_bcrypt_bukan_teks_biasa PASSED [ 32%]
+tests/test_auth.py::test_sec02_query_berparameter_menolak_sql_injection[manajer' OR '1'='1] PASSED [ 34%]
+tests/test_auth.py::test_sec02_query_berparameter_menolak_sql_injection[manajer' --] PASSED [ 35%]
+tests/test_auth.py::test_sec02_query_berparameter_menolak_sql_injection[' OR 1=1 --] PASSED [ 36%]
+tests/test_auth.py::test_sec02_query_berparameter_menolak_sql_injection[" OR "1"="1] PASSED [ 37%]
+tests/test_auth.py::test_sec03_password_demo_dari_env_tidak_ditulis_di_kode PASSED [ 38%]
+tests/test_db.py::test_prd16_semua_tabel_terbentuk PASSED                [ 39%]
+tests/test_db.py::test_init_db_dua_kali_tidak_gagal PASSED               [ 40%]
+tests/test_db.py::test_prd16_foreign_key_aktif_dan_menolak_relasi_salah PASSED [ 42%]
+tests/test_db.py::test_prd16_username_unik_ditolak PASSED                [ 43%]
+tests/test_db.py::test_prd16_login_attempts_unik_per_jendela PASSED      [ 44%]
+tests/test_db.py::test_vr02_nama_varian_unik_tanpa_beda_huruf_besar_kecil PASSED [ 45%]
+tests/test_db.py::test_pj03_satu_catatan_per_varian_per_tanggal PASSED   [ 46%]
+tests/test_db.py::test_prd16_rencana_unik_per_varian_tanggal PASSED      [ 47%]
+tests/test_db.py::test_vr02_harga_harus_lebih_dari_nol PASSED            [ 48%]
+tests/test_db.py::test_pj04_stok_habis_maka_sisa_harus_nol PASSED        [ 50%]
+tests/test_db.py::test_pj02_terjual_dan_sisa_tidak_boleh_negatif PASSED  [ 51%]
+tests/test_model.py::test_ai01_model_dilatih_dari_data_tersimpan_dengan_randomforest_42 PASSED [ 52%]
+tests/test_model.py::test_ai05_mae_model_dan_baseline_disimpan_setiap_pelatihan PASSED [ 53%]
+tests/test_model.py::test_ai02_nf01_prediksi_8_varian_non_negatif_dan_di_bawah_5_detik PASSED [ 54%]
+tests/test_model.py::test_ai03_riwayat_kurang_28_hari_rata_rata_dan_tanpa_riwayat_manual PASSED [ 55%]
+tests/test_model.py::test_ai04_data_pada_atau_setelah_tanggal_target_tidak_mempengaruhi_prediksi PASSED [ 56%]
+tests/test_model.py::test_ai06_peringatan_bila_data_hari_sebelumnya_belum_diisi PASSED [ 57%]
+tests/test_pages_tahap4.py::test_vr01_vr02_vr03_layar_varian_tambah_ubah_nonaktifkan PASSED [ 59%]
+tests/test_pages_tahap4.py::test_pj03_layar_input_simpan_lalu_ubah_tanpa_baris_baru PASSED [ 60%]
+tests/test_pages_tahap4.py::test_pj05_pj06_layar_csv_menampilkan_jumlah_lalu_menyimpan_valid PASSED [ 61%]
+tests/test_pages_tahap5.py::test_ai01_ai02_ai06_layar_prediksi_menampilkan_hasil_dan_peringatan PASSED [ 62%]
+tests/test_pages_tahap5.py::test_prd8_model_lebih_buruk_ditampilkan_apa_adanya PASSED [ 63%]
+tests/test_sales.py::test_vr01_manajer_menambah_dan_mengubah_varian PASSED [ 64%]
+tests/test_sales.py::test_vr02_nama_unik_tanpa_beda_huruf_dan_harga_positif PASSED [ 65%]
+tests/test_sales.py::test_vr03_varian_dinonaktifkan_bukan_dihapus PASSED [ 67%]
+tests/test_sales.py::test_vr04_varian_nonaktif_tidak_dipakai_input_baru PASSED [ 68%]
+tests/test_sales.py::test_pj01_pj02_simpan_data_valid_dan_tanggal_hari_ini_diterima PASSED [ 69%]
+tests/test_sales.py::test_pj02_input_tidak_valid_ditolak[perubahan0-Terjual harus bilangan bulat >= 0.] PASSED [ 70%]
+tests/test_sales.py::test_pj02_input_tidak_valid_ditolak[perubahan1-Sisa harus bilangan bulat >= 0.] PASSED [ 71%]
+tests/test_sales.py::test_pj02_input_tidak_valid_ditolak[perubahan2-Terjual harus bilangan bulat >= 0.] PASSED [ 72%]
+tests/test_sales.py::test_pj02_input_tidak_valid_ditolak[perubahan3-Sisa harus bilangan bulat >= 0.] PASSED [ 73%]
+tests/test_sales.py::test_pj02_input_tidak_valid_ditolak[perubahan4-Terjual harus bilangan bulat >= 0.] PASSED [ 75%]
+tests/test_sales.py::test_pj02_input_tidak_valid_ditolak[perubahan5-Sisa harus bilangan bulat >= 0.] PASSED [ 76%]
+tests/test_sales.py::test_pj02_input_tidak_valid_ditolak[perubahan6-Terjual harus bilangan bulat >= 0.] PASSED [ 77%]
+tests/test_sales.py::test_pj02_input_tidak_valid_ditolak[perubahan7-Sisa harus bilangan bulat >= 0.] PASSED [ 78%]
+tests/test_sales.py::test_pj02_input_tidak_valid_ditolak[perubahan8-Tanggal tidak boleh di masa depan.] PASSED [ 79%]
+tests/test_sales.py::test_pj02_input_tidak_valid_ditolak[perubahan9-Tanggal harus berformat YYYY-MM-DD.] PASSED [ 80%]
+tests/test_sales.py::test_pj02_input_tidak_valid_ditolak[perubahan10-Tanggal tidak valid.] PASSED [ 81%]
+tests/test_sales.py::test_pj02_input_tidak_valid_ditolak[perubahan11-Stok habis harus 0 atau 1.] PASSED [ 82%]
+tests/test_sales.py::test_pj02_input_tidak_valid_ditolak[perubahan12-Promo harus 0 atau 1.] PASSED [ 84%]
+tests/test_sales.py::test_pj02_input_tidak_valid_ditolak[perubahan13-Libur harus 0 atau 1.] PASSED [ 85%]
+tests/test_sales.py::test_pj02_input_tidak_valid_ditolak[perubahan14-Varian tidak ditemukan.] PASSED [ 86%]
+tests/test_sales.py::test_pj04_stok_habis_sisa_harus_nol PASSED          [ 87%]
+tests/test_sales.py::test_pj03_satu_catatan_per_varian_tanggal_dan_ubah_bukan_baris_baru PASSED [ 88%]
+tests/test_sales.py::test_pj03_data_ganda_dalam_satu_batch_ditolak PASSED [ 89%]
+tests/test_sales.py::test_pj05_pj06_csv_memisahkan_baris_valid_dan_tidak_valid PASSED [ 90%]
+tests/test_sales.py::test_pj05_csv_kolom_tidak_lengkap_menyebut_kolom PASSED [ 92%]
+tests/test_sales.py::test_sec05_hanya_csv_dan_maksimal_2mb PASSED        [ 93%]
+tests/test_sales.py::test_contoh_csv_berisi_baris_benar_dan_salah PASSED  [ 94%]
+tests/test_seed.py::test_prd11_seed_menghasilkan_8_varian_180_hari PASSED [ 95%]
+tests/test_seed.py::test_prd11_seed_ulang_tidak_menggandakan_data PASSED  [ 96%]
+tests/test_seed.py::test_prd11_seed_acak_tetap_menghasilkan_data_sama PASSED [ 97%]
+tests/test_seed.py::test_sec03_seed_tanpa_password_env_ditolak[DEMO_MANAGER_PASSWORD] PASSED [ 98%]
+tests/test_seed.py::test_sec03_seed_tanpa_password_env_ditolak[DEMO_STAFF_PASSWORD] PASSED [100%]
+
+============================= 88 passed in 46.46s =============================
+```
+
+### Usulan pesan commit
+```text
+feat: tambah model prediksi RandomForest dan layar Prediksi Tahap 5
+```
