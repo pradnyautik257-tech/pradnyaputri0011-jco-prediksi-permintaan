@@ -34,6 +34,28 @@ DUMMY_WEEKEND_BOOST = 0.30
 DUMMY_HOLIDAY_BOOST = 0.25
 DUMMY_PROMO_BOOST = 0.40
 DUMMY_NOISE = 0.10
+DUMMY_SEED = 42
+
+# Daftar varian dummy: (nama, harga rupiah)
+DUMMY_PRODUCTS = (
+    ("Alcapone", 10000),
+    ("Coklat Keju", 9500),
+    ("Oreo", 10000),
+    ("Tira Miss U", 9500),
+    ("Avocado", 11000),
+    ("Blueberry", 9500),
+    ("Choco Cheese", 10500),
+    ("Matcha", 11000),
+)
+
+# Peluang harian sebuah tanggal ditandai promo atau libur
+DUMMY_PROMO_PROB = 0.15
+DUMMY_HOLIDAY_PROB = 0.06
+
+# Stok tersedia disimulasikan 98%-120% dari permintaan agar ada sisa
+# dan ada hari stok habis (sisa 0).
+DUMMY_STOCK_FACTOR_MIN = 0.98
+DUMMY_STOCK_FACTOR_MAX = 1.20
 
 # Password akun demo berasal dari .env, tidak ditulis di kode (SEC-03)
 DEMO_MANAGER_PASSWORD = os.getenv("DEMO_MANAGER_PASSWORD", "")
