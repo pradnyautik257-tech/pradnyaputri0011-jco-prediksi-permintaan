@@ -1,0 +1,166 @@
+"""Uji alur login, navigasi, peran, dan keluar (AK-01 s.d. AK-04, PRD 12)."""
+
+from pathlib import Path
+
+import bcrypt
+import pytest
+from streamlit.testing.v1 import AppTest
+
+from core import auth, config
+from core.db import get_connection, init_db
+
+ROOT = Path(__file__).resolve().parent.parent
+APP_PATH = ROOT / "app.py"
+
+# (nama modul, judul layar, peran yang diizinkan) sesuai PRD bagian 4.
+DAFTAR_HALAMAN = (
+    ("input_penjualan", "Input penjualan", ("staf", "manajer")),
+    ("rencana_produksi", "Rencana produksi", ("staf", "manajer")),
+    ("varian", "Varian", ("manajer",)),
+    ("prediksi", "Prediksi", ("manajer",)),
+    ("dashboard", "Dashboard", ("manajer",)),
+)
+
+
+@pytest.fixture
+def db_app(tmp_path, monkeypatch):
+    """Database sementara berisi akun manajer dan staf untuk AppTest."""
+    db_path = tmp_path / "app.db"
+    init_db(db_path)
+    monkeypatch.setattr(config, "DB_PATH", db_path)
+
+    import core.db as db_module
+
+    monkeypatch.setattr(db_module, "DB_PATH", db_path)
+
+    for username, password, role in (
+        ("manajer", "rahasia-manajer", "manajer"),
+        ("staf", "rahasia-staf", "staf"),
+    ):
+        password_hash = bcrypt.hashpw(
+            password.encode("utf-8"), bcrypt.gensalt()
+        ).decode("utf-8")
+        conn = get_connection(db_path)
+        try:
+            with conn:
+                conn.execute(
+                    "INSERT INTO users (username, password_hash, role) "
+                    "VALUES (?, ?, ?)",
+                    (username, password_hash, role),
+                )
+        finally:
+            conn.close()
+    return db_path
+
+
+def buka_app():
+    return AppTest.from_file(str(APP_PATH), default_timeout=10).run()
+
+
+def masuk(at, username, password):
+    at.text_input(key="username").set_value(username)
+    at.text_input(key="password").set_value(password)
+    at.button(key="tombol_masuk").click().run()
+    return at
+
+
+def test_ak01_sebelum_login_hanya_layar_masuk(db_app):
+    at = buka_app()
+    assert len(at.exception) == 0
+    assert at.text_input(key="username").label == "Username"
+    assert at.text_input(key="password").label == "Password"
+    assert at.button(key="tombol_masuk").label == "Masuk"
+    # Navigasi dan data belum boleh tampil (AK-01).
+    assert len(at.sidebar.radio) == 0
+    assert len(at.sidebar.button) == 0
+
+
+def test_prd12_login_salah_pesan_persis(db_app):
+    at = buka_app()
+    masuk(at, "manajer", "password-salah")
+    assert at.error[0].value == "Username atau password tidak cocok."
+    assert len(at.sidebar.radio) == 0
+
+
+def test_ak02_app_menampilkan_pesan_dibatasi_setelah_lima_gagal(db_app):
+    at = buka_app()
+    for _ in range(5):
+        masuk(at, "manajer", "password-salah")
+        assert at.error[0].value == "Username atau password tidak cocok."
+
+    masuk(at, "manajer", "rahasia-manajer")
+    assert at.error[0].value == (
+        "Terlalu banyak percobaan. Coba lagi dalam 15 menit."
+    )
+    assert len(at.sidebar.radio) == 0
+
+
+def test_ak03_staf_hanya_melihat_menu_yang_diizinkan(db_app):
+    at = buka_app()
+    masuk(at, "staf", "rahasia-staf")
+    assert len(at.exception) == 0
+    assert at.session_state["user"]["role"] == "staf"
+    assert at.sidebar.radio(key="halaman").options == [
+        "Input penjualan",
+        "Rencana produksi",
+    ]
+
+
+def test_ak03_manajer_mendapat_semua_menu_dan_bisa_membukanya(db_app):
+    at = buka_app()
+    masuk(at, "manajer", "rahasia-manajer")
+    assert len(at.exception) == 0
+    assert at.session_state["user"]["role"] == "manajer"
+
+    pilihan = [judul for _, judul, _ in DAFTAR_HALAMAN]
+    assert at.sidebar.radio(key="halaman").options == pilihan
+
+    for judul in pilihan:
+        at.sidebar.radio(key="halaman").set_value(judul).run()
+        assert len(at.error) == 0
+        assert len(at.exception) == 0
+        assert at.subheader[0].value == judul
+
+
+def test_ak04_keluar_menghapus_sesi_dan_kembali_ke_layar_masuk(db_app):
+    at = buka_app()
+    masuk(at, "manajer", "rahasia-manajer")
+    assert "user" in at.session_state
+
+    at.sidebar.button(key="tombol_keluar").click().run()
+    assert "user" not in at.session_state
+    assert len(at.sidebar.radio) == 0
+    assert len(at.error) == 0
+    assert at.button(key="tombol_masuk").label == "Masuk"
+
+
+@pytest.mark.parametrize(
+    "nama_modul,judul,peran_diizinkan",
+    DAFTAR_HALAMAN,
+    ids=[h[0] for h in DAFTAR_HALAMAN],
+)
+@pytest.mark.parametrize("role", [None, "staf", "manajer"])
+def test_ak03_setiap_halaman_memeriksa_peran(
+    nama_modul, judul, peran_diizinkan, role
+):
+    user = None if role is None else {"id": 1, "username": "uji", "role": role}
+    kode = (
+        f"from pages_app import {nama_modul}\n"
+        f"{nama_modul}.tampilkan({user!r})\n"
+    )
+    at = AppTest.from_string(kode, default_timeout=10).run()
+    assert len(at.exception) == 0
+
+    if role in peran_diizinkan:
+        assert len(at.error) == 0
+        assert at.subheader[0].value == judul
+    else:
+        assert len(at.error) == 1
+        assert len(at.subheader) == 0
+        if role is None:
+            assert at.error[0].value == auth.PESAN_BELUM_MASUK
+        else:
+            teks_peran = " atau ".join(peran_diizinkan)
+            assert at.error[0].value == (
+                f"Akses ditolak. Halaman ini hanya untuk {teks_peran}."
+            )
