@@ -141,8 +141,25 @@ def test_ak04_keluar_menghapus_sesi_dan_kembali_ke_layar_masuk(db_app):
 )
 @pytest.mark.parametrize("role", [None, "staf", "manajer"])
 def test_ak03_setiap_halaman_memeriksa_peran(
-    nama_modul, judul, peran_diizinkan, role
+    nama_modul, judul, peran_diizinkan, role, tmp_path, monkeypatch
 ):
+    # Halaman yang diizinkan membaca database; pakai database sementara.
+    db_path = tmp_path / "halaman.db"
+    init_db(db_path)
+    conn = get_connection(db_path)
+    try:
+        with conn:
+            conn.execute(
+                "INSERT INTO products (nama, harga, aktif) VALUES (?, ?, 1)",
+                ("Alcapone", 10000),
+            )
+    finally:
+        conn.close()
+    monkeypatch.setattr(config, "DB_PATH", db_path)
+    import core.db as db_module
+
+    monkeypatch.setattr(db_module, "DB_PATH", db_path)
+
     user = None if role is None else {"id": 1, "username": "uji", "role": role}
     kode = (
         f"from pages_app import {nama_modul}\n"

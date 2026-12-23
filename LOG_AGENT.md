@@ -262,3 +262,137 @@ tests/test_seed.py::test_sec03_seed_tanpa_password_env_ditolak[DEMO_STAFF_PASSWO
 ```text
 feat: tambah login, batas percobaan, peran, dan navigasi Tahap 3
 ```
+
+## 2026-12-23 — Tahap 4: Layar Varian dan Input penjualan
+
+### Prompt
+"Kerjakan hanya Tahap 4: layar Varian dan Input penjualan sesuai PRD bagian 6, 7, dan 12. Penuhi VR-01 sampai VR-04, PJ-01 sampai PJ-06, dan SEC-05 (hanya CSV, maksimal 2 MB). Validasi ada di core/sales.py supaya bisa diuji tanpa antarmuka. Perubahan data lama lewat ubah, bukan baris baru. Sediakan contoh CSV berisi baris benar dan salah. Uji, termasuk angka negatif, pecahan, tanggal masa depan, dan data ganda. Catat di LOG_AGENT.md, usulkan commit, lalu berhenti."
+
+### File yang dibuat/diubah
+- `core/sales.py` — pengelolaan varian (`daftar_varian`, `tambah_varian`, `ubah_varian`, `nonaktifkan_varian`), validasi dan penyimpanan penjualan (`save_sales`, `ubah_penjualan`, `ambil_penjualan_tanggal`), validasi CSV (`validasi_csv`), konstanta batas 2 MB.
+- `pages_app/varian.py` — layar Varian: daftar, tambah, ubah, nonaktifkan (khusus manajer).
+- `pages_app/input_penjualan.py` — layar Input penjualan: tabel manual per tanggal (baris lama berstatus Ubah, baris baru berstatus Baru), unggah CSV dengan pratinjau jumlah valid/tidak valid, alasan per baris, dan tombol simpan baris valid.
+- `data/contoh_penjualan.csv` — contoh CSV berisi 3 baris benar dan 8 baris salah.
+- `tests/test_sales.py` — uji tanpa antarmuka untuk VR-01 s.d. VR-04, PJ-01 s.d. PJ-06, SEC-05, dan isi contoh CSV.
+- `tests/test_pages_tahap4.py` — uji AppTest layar Varian dan Input penjualan.
+- `tests/test_app.py` — uji peran tiap halaman kini memakai database sementara agar tidak bergantung pada database lokal.
+- `LOG_AGENT.md` — catatan ini.
+
+### Aturan yang diterapkan
+- VR-01/VR-02: manajer dapat menambah dan mengubah nama/harga varian; nama kosong ditolak, harga harus bilangan bulat > 0, nama unik tanpa membedakan huruf besar/kecil (dijaga juga oleh constraint database).
+- VR-03/VR-04: nonaktifkan hanya mengubah `aktif = 0` (tidak ada penghapusan); varian nonaktif tidak muncul di tabel input manual dan ditolak di `save_sales()` maupun `validasi_csv()`.
+- PJ-01/PJ-02: tanggal wajib `YYYY-MM-DD` dan tidak boleh setelah hari ini; `terjual` dan `sisa` harus bilangan bulat >= 0; pecahan seperti `1.5`, teks bukan angka, dan angka negatif ditolak dengan alasan per baris.
+- PJ-03: `save_sales()` menolak `(product_id, tanggal)` yang sudah ada atau ganda dalam satu batch dengan pesan persis "Data varian ini pada tanggal tersebut sudah ada."; perubahan data lama memakai `ubah_penjualan()` yang menjalankan `UPDATE` berdasarkan id sehingga jumlah baris tidak bertambah.
+- PJ-04: `stok_habis = 1` mewajibkan `sisa = 0`; flag hanya 0/1.
+- PJ-05/PJ-06: CSV divalidasi per baris; baris salah tidak disimpan dan ditampilkan nomor baris, varian, serta alasannya; jumlah baris valid dan tidak valid ditampilkan sebelum tombol simpan. Kolom yang kurang disebut namanya.
+- SEC-05: file wajib berekstensi `.csv` dan ukuran maksimal 2 MB (`2 * 1024 * 1024` byte), diperiksa di `validasi_csv()` sehingga dapat diuji tanpa antarmuka.
+
+### Isi contoh CSV (`data/contoh_penjualan.csv`)
+Dengan `hari_ini = 2026-12-23` dan 8 varian aktif hasil seed:
+- Baris valid: 2 (Alcapone, promo), 3 (Coklat Keju, stok habis sisa 0), 7 (Blueberry, libur).
+- Baris tidak valid: 4 (terjual negatif), 5 (sisa pecahan 1.5), 6 (stok habis tetapi sisa 4), 8 (tanggal 2099-12-31 di masa depan), 9 (promo 2), 10 (Alcapone ganda pada tanggal yang sama), 11 (varian Donat Hantu tidak ada), 12 (sisa negatif).
+- Tanggal 2026-06-25 dipilih karena berada sebelum rentang data seed (26 Juni–22 Desember 2026), sehingga baris valid contoh tidak langsung dianggap ganda di database lokal.
+
+### Masalah dan perbaikan
+1. Tidak ada uji Tahap 4 yang gagal pada eksekusi pertama.
+2. Uji peran halaman di `tests/test_app.py` disesuaikan agar halaman yang diizinkan membaca database sementara; sebelumnya uji tersebut akan membaca database lokal ketika halaman mulai memakai data.
+
+### Hasil pytest (asli)
+Perintah: `.\.venv\Scripts\python.exe -m pytest -v`
+
+```text
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\wiguna\Documents\AI Dalam Bisnis UAS\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\wiguna\Documents\AI Dalam Bisnis UAS
+plugins: anyio-4.16.0
+collecting ... collected 80 items
+
+tests/test_app.py::test_ak01_sebelum_login_hanya_layar_masuk PASSED      [  1%]
+tests/test_app.py::test_prd12_login_salah_pesan_persis PASSED            [  2%]
+tests/test_app.py::test_ak02_app_menampilkan_pesan_dibatasi_setelah_lima_gagal PASSED [  3%]
+tests/test_app.py::test_ak03_staf_hanya_melihat_menu_yang_diizinkan PASSED [  5%]
+tests/test_app.py::test_ak03_manajer_mendapat_semua_menu_dan_bisa_membukanya PASSED [  6%]
+tests/test_app.py::test_ak04_keluar_menghapus_sesi_dan_kembali_ke_layar_masuk PASSED [  7%]
+tests/test_app.py::test_ak03_setiap_halaman_memeriksa_peran[None-input_penjualan] PASSED [  8%]
+tests/test_app.py::test_ak03_setiap_halaman_memeriksa_peran[None-rencana_produksi] PASSED [ 10%]
+tests/test_app.py::test_ak03_setiap_halaman_memeriksa_peran[None-varian] PASSED [ 11%]
+tests/test_app.py::test_ak03_setiap_halaman_memeriksa_peran[None-prediksi] PASSED [ 12%]
+tests/test_app.py::test_ak03_setiap_halaman_memeriksa_peran[None-dashboard] PASSED [ 13%]
+tests/test_app.py::test_ak03_setiap_halaman_memeriksa_peran[staf-input_penjualan] PASSED [ 15%]
+tests/test_app.py::test_ak03_setiap_halaman_memeriksa_peran[staf-rencana_produksi] PASSED [ 16%]
+tests/test_app.py::test_ak03_setiap_halaman_memeriksa_peran[staf-varian] PASSED [ 17%]
+tests/test_app.py::test_ak03_setiap_halaman_memeriksa_peran[staf-prediksi] PASSED [ 18%]
+tests/test_app.py::test_ak03_setiap_halaman_memeriksa_peran[staf-dashboard] PASSED [ 20%]
+tests/test_app.py::test_ak03_setiap_halaman_memeriksa_peran[manajer-input_penjualan] PASSED [ 21%]
+tests/test_app.py::test_ak03_setiap_halaman_memeriksa_peran[manajer-rencana_produksi] PASSED [ 22%]
+tests/test_app.py::test_ak03_setiap_halaman_memeriksa_peran[manajer-varian] PASSED [ 23%]
+tests/test_app.py::test_ak03_setiap_halaman_memeriksa_peran[manajer-prediksi] PASSED [ 25%]
+tests/test_app.py::test_ak03_setiap_halaman_memeriksa_peran[manajer-dashboard] PASSED [ 26%]
+tests/test_auth.py::test_ak01_login_berhasil_mengembalikan_pengguna_tanpa_hash PASSED [ 27%]
+tests/test_auth.py::test_ak02_lima_gagal_dalam_15_menit_lalu_percobaan_berikutnya_ditolak PASSED [ 28%]
+tests/test_auth.py::test_ak02_batas_login_tersimpan_di_tabel_bukan_sesi PASSED [ 30%]
+tests/test_auth.py::test_ak02_blokir_berakhir_setelah_15_menit PASSED    [ 31%]
+tests/test_auth.py::test_ak02_username_lain_tidak_terdampak PASSED       [ 32%]
+tests/test_auth.py::test_ak02_username_tidak_terdaftar_juga_dibatasi PASSED [ 33%]
+tests/test_auth.py::test_ak02_login_berhasil_sebelum_batas_menghapus_riwayat_gagal PASSED [ 35%]
+tests/test_auth.py::test_sec01_password_di_hash_bcrypt_bukan_teks_biasa PASSED [ 36%]
+tests/test_auth.py::test_sec02_query_berparameter_menolak_sql_injection[manajer' OR '1'='1] PASSED [ 37%]
+tests/test_auth.py::test_sec02_query_berparameter_menolak_sql_injection[manajer' --] PASSED [ 38%]
+tests/test_auth.py::test_sec02_query_berparameter_menolak_sql_injection[' OR 1=1 --] PASSED [ 40%]
+tests/test_auth.py::test_sec02_query_berparameter_menolak_sql_injection[" OR "1"="1] PASSED [ 41%]
+tests/test_auth.py::test_sec03_password_demo_dari_env_tidak_ditulis_di_kode PASSED [ 42%]
+tests/test_db.py::test_prd16_semua_tabel_terbentuk PASSED                [ 43%]
+tests/test_db.py::test_init_db_dua_kali_tidak_gagal PASSED               [ 45%]
+tests/test_db.py::test_prd16_foreign_key_aktif_dan_menolak_relasi_salah PASSED [ 46%]
+tests/test_db.py::test_prd16_username_unik_ditolak PASSED                [ 47%]
+tests/test_db.py::test_prd16_login_attempts_unik_per_jendela PASSED      [ 48%]
+tests/test_db.py::test_vr02_nama_varian_unik_tanpa_beda_huruf_besar_kecil PASSED [ 50%]
+tests/test_db.py::test_pj03_satu_catatan_per_varian_per_tanggal PASSED   [ 51%]
+tests/test_db.py::test_prd16_rencana_unik_per_varian_tanggal PASSED      [ 52%]
+tests/test_db.py::test_vr02_harga_harus_lebih_dari_nol PASSED            [ 53%]
+tests/test_db.py::test_pj04_stok_habis_maka_sisa_harus_nol PASSED        [ 55%]
+tests/test_db.py::test_pj02_terjual_dan_sisa_tidak_boleh_negatif PASSED  [ 56%]
+tests/test_pages_tahap4.py::test_vr01_vr02_vr03_layar_varian_tambah_ubah_nonaktifkan PASSED [ 57%]
+tests/test_pages_tahap4.py::test_pj03_layar_input_simpan_lalu_ubah_tanpa_baris_baru PASSED [ 58%]
+tests/test_pages_tahap4.py::test_pj05_pj06_layar_csv_menampilkan_jumlah_lalu_menyimpan_valid PASSED [ 60%]
+tests/test_sales.py::test_vr01_manajer_menambah_dan_mengubah_varian PASSED [ 61%]
+tests/test_sales.py::test_vr02_nama_unik_tanpa_beda_huruf_dan_harga_positif PASSED [ 62%]
+tests/test_sales.py::test_vr03_varian_dinonaktifkan_bukan_dihapus PASSED [ 63%]
+tests/test_sales.py::test_vr04_varian_nonaktif_tidak_dipakai_input_baru PASSED [ 65%]
+tests/test_sales.py::test_pj01_pj02_simpan_data_valid_dan_tanggal_hari_ini_diterima PASSED [ 66%]
+tests/test_sales.py::test_pj02_input_tidak_valid_ditolak[perubahan0-Terjual harus bilangan bulat >= 0.] PASSED [ 67%]
+tests/test_sales.py::test_pj02_input_tidak_valid_ditolak[perubahan1-Sisa harus bilangan bulat >= 0.] PASSED [ 68%]
+tests/test_sales.py::test_pj02_input_tidak_valid_ditolak[perubahan2-Terjual harus bilangan bulat >= 0.] PASSED [ 70%]
+tests/test_sales.py::test_pj02_input_tidak_valid_ditolak[perubahan3-Sisa harus bilangan bulat >= 0.] PASSED [ 71%]
+tests/test_sales.py::test_pj02_input_tidak_valid_ditolak[perubahan4-Terjual harus bilangan bulat >= 0.] PASSED [ 72%]
+tests/test_sales.py::test_pj02_input_tidak_valid_ditolak[perubahan5-Sisa harus bilangan bulat >= 0.] PASSED [ 73%]
+tests/test_sales.py::test_pj02_input_tidak_valid_ditolak[perubahan6-Terjual harus bilangan bulat >= 0.] PASSED [ 75%]
+tests/test_sales.py::test_pj02_input_tidak_valid_ditolak[perubahan7-Sisa harus bilangan bulat >= 0.] PASSED [ 76%]
+tests/test_sales.py::test_pj02_input_tidak_valid_ditolak[perubahan8-Tanggal tidak boleh di masa depan.] PASSED [ 77%]
+tests/test_sales.py::test_pj02_input_tidak_valid_ditolak[perubahan9-Tanggal harus berformat YYYY-MM-DD.] PASSED [ 78%]
+tests/test_sales.py::test_pj02_input_tidak_valid_ditolak[perubahan10-Tanggal tidak valid.] PASSED [ 80%]
+tests/test_sales.py::test_pj02_input_tidak_valid_ditolak[perubahan11-Stok habis harus 0 atau 1.] PASSED [ 81%]
+tests/test_sales.py::test_pj02_input_tidak_valid_ditolak[perubahan12-Promo harus 0 atau 1.] PASSED [ 82%]
+tests/test_sales.py::test_pj02_input_tidak_valid_ditolak[perubahan13-Libur harus 0 atau 1.] PASSED [ 83%]
+tests/test_sales.py::test_pj02_input_tidak_valid_ditolak[perubahan14-Varian tidak ditemukan.] PASSED [ 85%]
+tests/test_sales.py::test_pj04_stok_habis_sisa_harus_nol PASSED          [ 86%]
+tests/test_sales.py::test_pj03_satu_catatan_per_varian_tanggal_dan_ubah_bukan_baris_baru PASSED [ 87%]
+tests/test_sales.py::test_pj03_data_ganda_dalam_satu_batch_ditolak PASSED [ 88%]
+tests/test_sales.py::test_pj05_pj06_csv_memisahkan_baris_valid_dan_tidak_valid PASSED [ 90%]
+tests/test_sales.py::test_pj05_csv_kolom_tidak_lengkap_menyebut_kolom PASSED [ 91%]
+tests/test_sales.py::test_sec05_hanya_csv_dan_maksimal_2mb PASSED        [ 92%]
+tests/test_sales.py::test_contoh_csv_berisi_baris_benar_dan_salah PASSED  [ 93%]
+tests/test_seed.py::test_prd11_seed_menghasilkan_8_varian_180_hari PASSED [ 95%]
+tests/test_seed.py::test_prd11_seed_ulang_tidak_menggandakan_data PASSED  [ 96%]
+tests/test_seed.py::test_prd11_seed_acak_tetap_menghasilkan_data_sama PASSED [ 97%]
+tests/test_seed.py::test_sec03_seed_tanpa_password_env_ditolak[DEMO_MANAGER_PASSWORD] PASSED [ 98%]
+tests/test_seed.py::test_sec03_seed_tanpa_password_env_ditolak[DEMO_STAFF_PASSWORD] PASSED [100%]
+
+============================= 80 passed in 34.75s =============================
+```
+
+### Usulan pesan commit
+```text
+feat: tambah layar varian, input penjualan, validasi, dan contoh CSV Tahap 4
+```
