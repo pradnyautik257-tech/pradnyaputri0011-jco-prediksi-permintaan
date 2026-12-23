@@ -596,3 +596,63 @@ tests/test_plans.py::test_rata_rata_4_minggu_hasil_prediksi_berdampingan_dengan_
 ```text
 feat: tambah rekomendasi, persetujuan, dan layar Rencana produksi Tahap 6
 ```
+
+## 2026-12-23 — Tahap 7: Layar Dashboard dan data demo prediksi historis
+
+### Prompt
+1. "Kerjakan hanya Tahap 7: layar Dashboard khusus manajer sesuai PRD bagian 10, DB-01 sampai DB-05, dengan tampilan kosong yang jelas jika belum ada data (bagian 12). Grafik prediksi vs realisasi hanya memakai data yang benar-benar tersimpan. Jika belum ada prediksi untuk tanggal yang sudah lewat, jelaskan pilihannya dan tanyakan saya dulu. Penuhi NF-04 dan NF-05. KPI bagian 18 adalah target, jadi jangan ditampilkan sebagai hasil yang sudah tercapai. Uji perhitungan persentase terbuang, catat di LOG_AGENT.md, usulkan commit, lalu berhenti."
+2. Sebelum kode ditulis, dicek bahwa `data/jco_smartbake.db` berisi 1.440 penjualan tetapi 0 `model_runs` dan 0 `predictions`. Diberikan tiga pilihan; pengguna memilih **B**: isi data demo prediksi historis ke database lokal dan beri label data demo/simulasi.
+
+### File yang dibuat/diubah
+- `pages_app/dashboard.py` — layar Dashboard manajer dan fungsi data yang dapat diuji tanpa antarmuka: `hitung_persentase_terbuang()`, `ambil_rentang_tanggal()`, `ambil_penjualan_dashboard()`, `ringkasan_penjualan()`, `ringkas_harian()`, `ambil_perbandingan_prediksi()`, `ambil_mae_terakhir()`, `buat_csv_data()`.
+- `requirements.txt` — menambah `altair>=5.0` untuk grafik dashboard.
+- `tests/test_dashboard.py` — uji DB-01 s.d. DB-05 dan rumus persentase terbuang.
+- `tests/test_pages_tahap7.py` — uji AppTest tampilan kosong, filter, ringkasan, grafik, MAE, tabel, dan tombol unduh CSV.
+- `LOG_AGENT.md` — catatan ini.
+- Database lokal `data/jco_smartbake.db` (tidak di-commit) — diisi data demo prediksi historis.
+
+### Aturan yang diterapkan
+- DB-01: filter rentang tanggal ("Dari tanggal", "Sampai tanggal") dan filter varian (termasuk "Semua varian"). Tanggal mulai setelah tanggal akhir ditolak dengan pesan jelas. Filter yang tidak menghasilkan data menampilkan pesan kosong dengan tindakan berikutnya.
+- DB-02: total terjual, total sisa, persentase terbuang = `sisa / (terjual + sisa) x 100%` (0% bila penyebut 0), dan jumlah kejadian stok habis (baris dengan `stok_habis = 1`). Tidak ada angka target KPI bagian 18 yang ditampilkan; ada keterangan "Angka di atas dihitung dari data penjualan tersimpan, bukan target KPI."
+- DB-03: grafik penjualan harian (total terjual per tanggal) dan grafik prediksi vs realisasi. Grafik prediksi vs realisasi hanya memakai pasangan `predictions` dan `sales` yang tersimpan; prediksi terbaru per `(product_id, tanggal)` dipakai; varian/tanggal tanpa pasangan tidak dihitung. Jika belum ada prediksi pada filter, tampil pesan yang menjelaskan cara mengisinya.
+- DB-04: MAE model dan MAE baseline dari baris `model_runs` terakhir ditampilkan berdampingan; bila model lebih buruk daripada baseline, diberi peringatan dan angka ditampilkan apa adanya.
+- DB-05: tabel data penjualan terfilter ditampilkan dan dapat diunduh sebagai CSV (`tanggal,varian,terjual,sisa,stok_habis,promo,libur`).
+- Tampilan kosong: database tanpa penjualan menampilkan pesan "Belum ada data penjualan. Catat penjualan terlebih dahulu melalui layar Input penjualan."; tanpa MAE menampilkan pesan untuk menjalankan prediksi; tanpa prediksi menampilkan pesan cara mengisi grafik perbandingan.
+- NF-04: kartu ringkasan disusun dua kolom per baris, grafik dan tabel memakai lebar penuh kontainer (`width="stretch"`), sudut label sumbu tanggal dimiringkan agar terbaca di layar sempit.
+- NF-05: status stok habis/promo/libur ditulis sebagai teks "Ya"/"Tidak" di tabel; grafik prediksi vs realisasi membedakan seri dengan pola garis putus-putus, bentuk titik, dan legenda teks, bukan hanya warna.
+- Dashboard khusus manajer: halaman memeriksa peran manajer; staf ditolak oleh penjagaan halaman dan tidak melihat menu Dashboard.
+
+### Data demo prediksi historis (pilihan B)
+- Dibuat melalui `predict(target, 0, 0)` untuk 7 tanggal lampau: 16–22 Desember 2026. Semua tanggal tersebut memiliki penjualan aktual dan bendera promo/libur 0 pada data seed.
+- Model dilatih hanya dari data sebelum masing-masing tanggal target. Hasil tersimpan di database lokal: **7 baris `model_runs`, 56 baris `predictions`** (8 varian x 7 tanggal), rentang prediksi 2026-12-16 s.d. 2026-12-22. Jumlah baris `sales` tetap 1.440 (data penjualan tidak diubah).
+- Ini adalah **data demo/simulasi**: prediksi dibuat setelah tanggalnya lewat untuk keperluan tampilan dashboard, bukan ramalan yang dibuat pada hari itu.
+- Contoh hasil pelatihan terakhir (target 2026-12-22): run id 7, MAE model 3,527792, MAE baseline 6,047917. Dashboard menampilkan MAE terakhir ini dan semua angka apa adanya.
+- Jika database dikosongkan/dibuat ulang, dashboard kembali menampilkan pesan kosong sampai ada prediksi tersimpan.
+
+### Masalah dan perbaikan
+1. Uji antarmuka Tahap 7 sempat gagal satu kali karena mencoba mengakses `download_button` melalui `at.button`; diperbaiki memakai `at.get("download_button")`. Kode dashboard tidak bermasalah; setelah perbaikan 9 uji Tahap 7 lulus.
+2. Tidak ada masalah lain; 108 uji penuh lulus.
+
+### Hasil pytest (asli)
+Perintah: `.\.venv\Scripts\python.exe -m pytest -v`
+
+```text
+collected 108 items
+...
+tests/test_dashboard.py::test_db02_hitung_persentase_terbuang PASSED
+tests/test_dashboard.py::test_db01_filter_rentang_tanggal_dan_varian PASSED
+tests/test_dashboard.py::test_db03_ringkas_harian PASSED
+tests/test_dashboard.py::test_db03_prediksi_vs_realisasi_hanya_data_tersimpan PASSED
+tests/test_dashboard.py::test_db04_mae_terakhir_dan_tanpa_data PASSED
+tests/test_dashboard.py::test_db05_csv_data_terfilter PASSED
+tests/test_pages_tahap7.py::test_dashboard_tampilan_kosong_jelas_dan_ada_tindak_lanjut PASSED
+tests/test_pages_tahap7.py::test_db01_db02_db03_db05_dashboard_tanpa_prediksi_tetap_menampilkan_data PASSED
+tests/test_pages_tahap7.py::test_db03_db04_dashboard_dengan_prediksi_tersimpan PASSED
+...
+============================ 108 passed in 51.81s =============================
+```
+
+### Usulan pesan commit
+```text
+feat: tambah layar Dashboard dan pengujian Tahap 7
+```
