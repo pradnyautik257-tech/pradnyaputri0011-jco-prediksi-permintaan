@@ -2,6 +2,7 @@
 
 import csv
 import io
+import math
 from datetime import date, datetime, timedelta
 
 import altair as alt
@@ -11,7 +12,13 @@ import streamlit as st
 from core import config
 from core.auth import periksa_peran
 from core.db import get_connection
+from core.plans import ambil_prediksi_terbaru_tanggal, hitung_rekomendasi
 from core.sales import daftar_varian
+from core.stock import (
+    STATUS_RENDAH,
+    ambil_stok_terakhir,
+    ringkasan_stok,
+)
 from core.ui import WARNA
 
 JUDUL = "Dashboard"
@@ -79,7 +86,7 @@ def ambil_penjualan_dashboard(
 ) -> list[dict]:
     """Penjualan dalam rentang tanggal dan (opsional) satu varian."""
     sql = """
-        SELECT s.id, s.tanggal, s.product_id, p.nama AS varian,
+        SELECT s.id, s.tanggal, s.product_id, p.nama AS varian, p.harga,
                s.terjual, s.sisa, s.stok_habis, s.promo, s.libur
         FROM sales s
         JOIN products p ON p.id = s.product_id
@@ -129,6 +136,34 @@ def ringkas_harian(rows) -> list[dict]:
         per_tanggal[tanggal]["sisa"] += int(baris["sisa"])
         per_tanggal[tanggal]["stok_habis"] += int(baris["stok_habis"])
     return [per_tanggal[tgl] for tgl in sorted(per_tanggal)]
+
+
+def ringkas_per_varian(rows) -> list[dict]:
+    """DB-03: persentase donat terbuang tiap varian, urut terbesar."""
+    per_varian: dict[str, dict] = {}
+    for baris in rows:
+        nama = baris["varian"]
+        if nama not in per_varian:
+            per_varian[nama] = {"varian": nama, "terjual": 0, "sisa": 0}
+        per_varian[nama]["terjual"] += int(baris["terjual"])
+        per_varian[nama]["sisa"] += int(baris["sisa"])
+    hasil = [
+        {
+            **data,
+            "persentase_terbuang": hitung_persentase_terbuang(
+                data["terjual"], data["sisa"]
+            ),
+        }
+        for data in per_varian.values()
+    ]
+    hasil.sort(
+        key=lambda baris: (
+            -baris["persentase_terbuang"],
+            -baris["sisa"],
+            baris["varian"],
+        )
+    )
+    return hasil
 
 
 def ambil_perbandingan_prediksi(
@@ -213,6 +248,73 @@ def buat_csv_data(rows) -> str:
     return keluaran.getvalue()
 
 
+def hitung_total_penjualan(rows) -> int:
+    """Total nilai penjualan (rupiah) = jumlah terjual x harga varian."""
+    return sum(int(baris["terjual"]) * int(baris["harga"]) for baris in rows)
+
+
+def permintaan_tertinggi(rows) -> list[dict]:
+    """Peringkat varian berdasarkan total terjual pada filter aktif."""
+    total: dict[str, int] = {}
+    for baris in rows:
+        total[baris["varian"]] = total.get(baris["varian"], 0) + int(
+            baris["terjual"]
+        )
+    urut = sorted(total.items(), key=lambda item: (-item[1], item[0]))
+    return [
+        {"peringkat": nomor, "varian": nama, "total_terjual": nilai}
+        for nomor, (nama, nilai) in enumerate(urut, start=1)
+    ]
+
+
+def ambil_rekomendasi_terbaru(db_path=None) -> dict:
+    """Total rekomendasi produksi dari tanggal prediksi tersimpan terbaru."""
+    conn = get_connection(db_path)
+    try:
+        baris = conn.execute(
+            "SELECT MAX(tanggal) AS tanggal FROM predictions"
+        ).fetchone()
+    finally:
+        conn.close()
+    tanggal = baris["tanggal"]
+    if tanggal is None:
+        return {
+            "tanggal": None,
+            "total_rekomendasi": 0,
+            "jumlah_varian": 0,
+        }
+    prediksi = ambil_prediksi_terbaru_tanggal(tanggal, db_path=db_path)
+    return {
+        "tanggal": tanggal,
+        "total_rekomendasi": sum(
+            hitung_rekomendasi(item["prediksi"]) for item in prediksi
+        ),
+        "jumlah_varian": len(prediksi),
+    }
+
+
+def _tanggal_indonesia(tanggal: date) -> str:
+    hari = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"]
+    bulan = [
+        "Januari",
+        "Februari",
+        "Maret",
+        "April",
+        "Mei",
+        "Juni",
+        "Juli",
+        "Agustus",
+        "September",
+        "Oktober",
+        "November",
+        "Desember",
+    ]
+    return (
+        f"{hari[tanggal.weekday()]}, {tanggal.day} "
+        f"{bulan[tanggal.month - 1]} {tanggal.year}"
+    )
+
+
 def _tabel_penjualan(rows) -> pd.DataFrame:
     return pd.DataFrame(
         [
@@ -233,6 +335,21 @@ def _tabel_penjualan(rows) -> pd.DataFrame:
 
 # ---------- Antarmuka ----------
 
+def _tampilkan_kartu_metrik(
+    kolom, kunci: str, label: str, nilai: str, keterangan: str
+) -> None:
+    """Kartu metrik dengan ikon tema dan baris keterangan (DB-02)."""
+    with kolom:
+        with st.container(key=f"kartu_metrik_{kunci}"):
+            st.metric(
+                label,
+                nilai,
+                delta=keterangan,
+                delta_color="off",
+                delta_arrow="off",
+            )
+
+
 def tampilkan(user: dict | None) -> None:
     boleh, pesan = periksa_peran(user, PERAN_DIIZINKAN)
     if not boleh:
@@ -241,6 +358,14 @@ def tampilkan(user: dict | None) -> None:
 
     st.subheader(JUDUL)
     hari_ini = date.today()
+    tanggal_hari_ini = _tanggal_indonesia(hari_ini)
+    st.markdown(
+        '<p class="halaman-sub">Lihat penjualan, sisa produksi, dan seberapa '
+        "tepat perkiraan penjualan gerai. "
+        f"Hari ini: {tanggal_hari_ini}.</p>",
+        unsafe_allow_html=True,
+    )
+
     rentang = ambil_rentang_tanggal(db_path=config.DB_PATH)
     if rentang is None:
         default_selesai = hari_ini
@@ -252,21 +377,32 @@ def tampilkan(user: dict | None) -> None:
             date.fromisoformat(rentang[0]),
         )
 
-    kolom_mulai, kolom_selesai = st.columns(2)
-    with kolom_mulai:
-        tanggal_mulai = st.date_input(
-            "Dari tanggal", value=default_mulai, key="dashboard_mulai"
+    with st.container(key="filter_dashboard"):
+        st.markdown(
+            '<p class="filter-label">Rentang waktu &amp; varian</p>',
+            unsafe_allow_html=True,
         )
-    with kolom_selesai:
-        tanggal_selesai = st.date_input(
-            "Sampai tanggal", value=default_selesai, key="dashboard_selesai"
+        kolom_mulai, kolom_selesai, kolom_varian = st.columns(
+            [1, 1, 1.15]
         )
-
-    daftar = daftar_varian(db_path=config.DB_PATH)
-    pilihan_varian = ["Semua varian"] + [varian["nama"] for varian in daftar]
-    nama_varian = st.selectbox(
-        "Varian", pilihan_varian, key="dashboard_varian"
-    )
+        with kolom_mulai:
+            tanggal_mulai = st.date_input(
+                "Dari tanggal", value=default_mulai, key="dashboard_mulai"
+            )
+        with kolom_selesai:
+            tanggal_selesai = st.date_input(
+                "Sampai tanggal",
+                value=default_selesai,
+                key="dashboard_selesai",
+            )
+        daftar = daftar_varian(db_path=config.DB_PATH)
+        pilihan_varian = ["Semua varian"] + [
+            varian["nama"] for varian in daftar
+        ]
+        with kolom_varian:
+            nama_varian = st.selectbox(
+                "Varian", pilihan_varian, key="dashboard_varian"
+            )
     peta_id = {varian["nama"]: varian["id"] for varian in daftar}
     product_id = None if nama_varian == "Semua varian" else peta_id[nama_varian]
 
@@ -287,73 +423,263 @@ def tampilkan(user: dict | None) -> None:
         return
 
     ringkasan = ringkasan_penjualan(rows)
+    total_penjualan = hitung_total_penjualan(rows)
+    stok_aktif = ambil_stok_terakhir(db_path=config.DB_PATH)
+    ringkasan_stok_aktif = ringkasan_stok(db_path=config.DB_PATH)
+    rekomendasi = ambil_rekomendasi_terbaru(db_path=config.DB_PATH)
+    mae = ambil_mae_terakhir(db_path=config.DB_PATH)
 
-    # DB-02: ringkasan aktual; KPI bagian 18 tidak ditampilkan sebagai capaian.
-    st.markdown("#### Ringkasan")
-    baris_pertama = st.columns(2)
-    baris_pertama[0].metric(
-        "Total terjual", f"{ringkasan['total_terjual']:,}".replace(",", ".")
+    # Kartu statistik utama dengan ikon dan keterangan ringkas.
+    kartu = st.columns(4)
+    _tampilkan_kartu_metrik(
+        kartu[0],
+        "total_penjualan",
+        "Total penjualan",
+        f"Rp {total_penjualan:,.0f}".replace(",", "."),
+        "Omzet rentang tanggal aktif.",
     )
-    baris_pertama[1].metric(
-        "Total sisa", f"{ringkasan['total_sisa']:,}".replace(",", ".")
+    _tampilkan_kartu_metrik(
+        kartu[1],
+        "total_produk_terjual",
+        "Total produk terjual",
+        f"{ringkasan['total_terjual']:,}".replace(",", "."),
+        "Donat terjual pada rentang aktif.",
     )
-    baris_kedua = st.columns(2)
-    baris_kedua[0].metric(
-        "Persentase terbuang", f"{ringkasan['persentase_terbuang']:.2f}%"
+    _tampilkan_kartu_metrik(
+        kartu[2],
+        "total_stok_tersedia",
+        "Total stok tersedia",
+        f"{ringkasan_stok_aktif['total_stok']:,}".replace(",", "."),
+        "Sisa stok terakhir tiap varian.",
     )
-    baris_kedua[1].metric(
+    _tampilkan_kartu_metrik(
+        kartu[3],
+        "rekomendasi_produksi",
+        "Rekomendasi produksi",
+        (
+            f"{rekomendasi['total_rekomendasi']:,}".replace(",", ".")
+            if rekomendasi["total_rekomendasi"] > 0
+            else "-"
+        ),
+        (
+            f"Prediksi terbaru {rekomendasi['tanggal']}."
+            if rekomendasi["tanggal"]
+            else "Belum ada prediksi tersimpan."
+        ),
+    )
+    keterangan_rekomendasi = (
+        f"Rekomendasi dari prediksi terbaru {rekomendasi['tanggal']}."
+        if rekomendasi["tanggal"]
+        else "Belum ada prediksi tersimpan untuk rekomendasi produksi."
+    )
+    st.caption(
+        f"{keterangan_rekomendasi} {ringkasan_stok_aktif['jumlah_rendah']} "
+        f"varian berstok rendah (≤ {config.STOK_RENDAH})."
+    )
+
+    # DB-02: ringkasan pemborosan aktual; KPI bagian 18 bukan capaian.
+    st.markdown("#### Ringkasan pemborosan & stok")
+    operasional = st.columns(3)
+    _tampilkan_kartu_metrik(
+        operasional[0],
+        "total_sisa",
+        "Total sisa",
+        f"{ringkasan['total_sisa']:,}".replace(",", "."),
+        "Sisa donat tidak terjual.",
+    )
+    _tampilkan_kartu_metrik(
+        operasional[1],
+        "persentase_terbuang",
+        "Persentase terbuang",
+        f"{ringkasan['persentase_terbuang']:.2f}%",
+        "Dari total donat yang dibuat.",
+    )
+    _tampilkan_kartu_metrik(
+        operasional[2],
+        "kejadian_stok_habis",
         "Kejadian stok habis",
         f"{ringkasan['kejadian_stok_habis']} kejadian",
+        "Hari-varian dengan stok habis.",
     )
     st.caption(
         "Angka di atas dihitung dari data penjualan tersimpan, bukan target KPI."
     )
 
-    # DB-03 grafik 1: penjualan harian.
-    st.markdown("#### Grafik penjualan harian")
-    df_harian = pd.DataFrame(ringkas_harian(rows))
-    df_harian["tanggal"] = pd.to_datetime(df_harian["tanggal"])
-    grafik_harian = (
-        alt.Chart(df_harian)
-        .mark_bar(
-            color=WARNA["cokelat"],
-            cornerRadiusTopLeft=6,
-            cornerRadiusTopRight=6,
-        )
-        .encode(
-            x=alt.X(
-                "tanggal:T",
-                title="Tanggal",
-                axis=alt.Axis(
-                    labelAngle=-45,
-                    labelOverlap=False,
-                    labelColor=WARNA["espresso"],
-                    titleColor=WARNA["cokelat"],
-                ),
-            ),
-            y=alt.Y(
-                "terjual:Q",
-                title="Total terjual",
-                axis=alt.Axis(
-                    labelColor=WARNA["espresso"],
-                    titleColor=WARNA["cokelat"],
-                    gridColor="#EADBC8",
-                ),
-            ),
-            tooltip=[
-                alt.Tooltip("tanggal:T", title="Tanggal", format="%Y-%m-%d"),
-                alt.Tooltip("terjual:Q", title="Terjual", format=","),
-                alt.Tooltip("sisa:Q", title="Sisa", format=","),
-                alt.Tooltip("stok_habis:Q", title="Baris stok habis"),
-            ],
-        )
-        .properties(height=300, background=WARNA["kartu"])
+    sumbu_tanggal = alt.Axis(
+        labelAngle=-45,
+        labelOverlap=False,
+        labelColor=WARNA["espresso"],
+        titleColor=WARNA["cokelat"],
+        format="%d %b",
+        tickCount={"interval": "day", "step": 2},
     )
-    st.altair_chart(
-        grafik_harian, width="stretch", key="grafik_penjualan_harian"
+    sumbu_nilai = alt.Axis(
+        labelColor=WARNA["espresso"],
+        titleColor=WARNA["cokelat"],
+        gridColor=WARNA["garis"],
     )
 
-    # DB-03 grafik 2: prediksi vs realisasi dari data tersimpan.
+    # DB-03 grafik 1: tren penjualan harian (Terjual cokelat, Sisa oranye).
+    df_harian = pd.DataFrame(ringkas_harian(rows))
+    df_harian["tanggal"] = pd.to_datetime(df_harian["tanggal"])
+    panjang_harian = df_harian.melt(
+        id_vars=["tanggal"],
+        value_vars=["terjual", "sisa"],
+        var_name="Seri",
+        value_name="nilai",
+    )
+    panjang_harian["Seri"] = panjang_harian["Seri"].map(
+        {"terjual": "Terjual", "sisa": "Sisa"}
+    )
+    dasar_harian = alt.Chart(panjang_harian).encode(
+        x=alt.X("tanggal:T", title="Tanggal", axis=sumbu_tanggal),
+        y=alt.Y("nilai:Q", title="Jumlah donat", axis=sumbu_nilai),
+        color=alt.Color(
+            "Seri:N",
+            title="Keterangan",
+            scale=alt.Scale(
+                domain=["Terjual", "Sisa"],
+                range=[WARNA["cokelat_grafik"], WARNA["oranye"]],
+            ),
+            legend=alt.Legend(
+                orient="top",
+                title=None,
+                labelColor=WARNA["espresso"],
+                titleColor=WARNA["cokelat"],
+                symbolOpacity=1,
+                symbolStrokeWidth=2.5,
+            ),
+        ),
+        tooltip=[
+            alt.Tooltip("tanggal:T", title="Tanggal", format="%Y-%m-%d"),
+            alt.Tooltip("Seri:N", title="Keterangan"),
+            alt.Tooltip("nilai:Q", title="Jumlah", format=","),
+        ],
+    )
+    area_terjual = (
+        dasar_harian.transform_filter(alt.datum.Seri == "Terjual")
+        .mark_area(
+            opacity=0.18,
+            line=alt.OverlayMarkDef(strokeWidth=2.5),
+        )
+    )
+    garis_sisa = (
+        dasar_harian.transform_filter(alt.datum.Seri == "Sisa")
+        .mark_line(
+            strokeWidth=2.5,
+            point=alt.OverlayMarkDef(size=55, filled=True),
+        )
+    )
+    grafik_harian = alt.layer(area_terjual, garis_sisa).properties(
+        height=300, background=WARNA["kartu"]
+    )
+
+    # DB-03 grafik 2: donat terbuang per varian (batang oranye).
+    data_varian = ringkas_per_varian(rows)
+    df_varian = pd.DataFrame(data_varian)
+    df_varian["label_persen"] = [
+        f"{nilai:.1f}%".replace(".", ",")
+        for nilai in df_varian["persentase_terbuang"]
+    ]
+    urutan_varian = [baris["varian"] for baris in data_varian]
+    persen_maks = max(
+        (baris["persentase_terbuang"] for baris in data_varian), default=0.0
+    )
+    batas_atas = min(
+        100.0, max(10.0, math.ceil(persen_maks * 1.2 / 5) * 5)
+    )
+    ukuran_batang = max(12, min(20, int(240 / max(len(data_varian), 1))))
+    sumbu_varian = alt.Axis(
+        labelColor=WARNA["espresso"],
+        labelLimit=150,
+        labelFontSize=12,
+        domain=False,
+        ticks=False,
+        title=None,
+    )
+    sumbu_persen = alt.Axis(
+        labelColor=WARNA["espresso"],
+        gridColor=WARNA["garis"],
+        titleColor=WARNA["cokelat"],
+        format=".0f",
+    )
+    batang_buang = (
+        alt.Chart(df_varian)
+        .mark_bar(
+            color=WARNA["oranye"],
+            cornerRadiusEnd=5,
+            size=ukuran_batang,
+        )
+        .encode(
+            y=alt.Y("varian:N", title=None, sort=urutan_varian, axis=sumbu_varian),
+            x=alt.X(
+                "persentase_terbuang:Q",
+                title=None,
+                scale=alt.Scale(domain=[0, batas_atas], nice=False),
+                axis=sumbu_persen,
+            ),
+            tooltip=[
+                alt.Tooltip("varian:N", title="Varian"),
+                alt.Tooltip("terjual:Q", title="Terjual", format=","),
+                alt.Tooltip("sisa:Q", title="Sisa", format=","),
+                alt.Tooltip(
+                    "persentase_terbuang:Q",
+                    title="Terbuang (%)",
+                    format=".2f",
+                ),
+            ],
+        )
+    )
+    label_buang = (
+        alt.Chart(df_varian)
+        .mark_text(
+            align="left",
+            baseline="middle",
+            dx=4,
+            color=WARNA["espresso"],
+            fontSize=11,
+            fontWeight=600,
+        )
+        .encode(
+            y=alt.Y("varian:N", sort=urutan_varian),
+            x=alt.X("persentase_terbuang:Q"),
+            text=alt.Text("label_persen:N"),
+        )
+    )
+    grafik_buang = (batang_buang + label_buang).properties(
+        height=300, background=WARNA["kartu"]
+    )
+
+    # Dua kartu grafik sejajar seperti ringkasan dashboard referensi.
+    kolom_tren, kolom_buang = st.columns([1.55, 1])
+    with kolom_tren:
+        with st.container(border=True, key="kartu_tren_penjualan"):
+            st.markdown("#### Tren penjualan harian")
+            st.markdown(
+                '<p class="kartu-sub">Total donat terjual dan sisa per hari '
+                "pada rentang waktu terpilih.</p>",
+                unsafe_allow_html=True,
+            )
+            st.altair_chart(
+                grafik_harian,
+                width="stretch",
+                key="grafik_penjualan_harian",
+            )
+    with kolom_buang:
+        with st.container(border=True, key="kartu_donat_terbuang"):
+            st.markdown("#### Donat terbuang per varian")
+            st.markdown(
+                '<p class="kartu-sub">Persentase donat sisa dibanding '
+                "total donat yang dibuat.</p>",
+                unsafe_allow_html=True,
+            )
+            st.altair_chart(
+                grafik_buang,
+                width="stretch",
+                key="grafik_donat_terbuang",
+            )
+
+    # DB-03 grafik 3: prediksi vs realisasi dari data tersimpan.
     st.markdown("#### Prediksi vs realisasi")
     perbandingan = ambil_perbandingan_prediksi(
         tanggal_mulai,
@@ -378,8 +704,7 @@ def tampilkan(user: dict | None) -> None:
                 "total_realisasi": "Realisasi (terjual)",
             }
         )
-        # NF-05: garis dibedakan oleh pola putus-putus dan bentuk titik,
-        # bukan hanya warna; legenda juga memuat teks nama seri.
+        # NF-05: pola garis dan bentuk titik membedakan seri, bukan warna saja.
         grafik_banding = (
             alt.Chart(panjang)
             .mark_line(
@@ -389,25 +714,8 @@ def tampilkan(user: dict | None) -> None:
                 strokeWidth=2.5,
             )
             .encode(
-                x=alt.X(
-                    "tanggal:T",
-                    title="Tanggal",
-                    axis=alt.Axis(
-                        labelAngle=-45,
-                        labelOverlap=False,
-                        labelColor=WARNA["espresso"],
-                        titleColor=WARNA["cokelat"],
-                    ),
-                ),
-                y=alt.Y(
-                    "nilai:Q",
-                    title="Jumlah terjual",
-                    axis=alt.Axis(
-                        labelColor=WARNA["espresso"],
-                        titleColor=WARNA["cokelat"],
-                        gridColor="#EADBC8",
-                    ),
-                ),
+                x=alt.X("tanggal:T", title="Tanggal", axis=sumbu_tanggal),
+                y=alt.Y("nilai:Q", title="Jumlah terjual", axis=sumbu_nilai),
                 color=alt.Color(
                     "Seri:N",
                     title="Keterangan",
@@ -416,11 +724,13 @@ def tampilkan(user: dict | None) -> None:
                             "Prediksi tersimpan",
                             "Realisasi (terjual)",
                         ],
-                        range=[WARNA["cokelat"], WARNA["emas"]],
+                        range=[WARNA["oranye"], WARNA["cokelat_grafik"]],
                     ),
                     legend=alt.Legend(
                         labelColor=WARNA["espresso"],
                         titleColor=WARNA["cokelat"],
+                        symbolOpacity=1,
+                        symbolStrokeWidth=2.5,
                     ),
                 ),
                 strokeDash=alt.StrokeDash("Seri:N", title="Keterangan"),
@@ -462,9 +772,59 @@ def tampilkan(user: dict | None) -> None:
             width="stretch",
         )
 
+    # Grafik stok produk dari sisa penjualan terakhir tiap varian aktif.
+    st.markdown("#### Grafik stok produk")
+    if not stok_aktif:
+        st.info("Belum ada varian aktif untuk ditampilkan stoknya.")
+    else:
+        df_stok = pd.DataFrame(
+            [
+                {
+                    "Varian": baris["nama"],
+                    "Stok": baris["stok_tersedia"],
+                    "Status": baris["status_stok"],
+                }
+                for baris in stok_aktif
+            ]
+        )
+        grafik_stok = (
+            alt.Chart(df_stok)
+            .mark_bar(
+                color=WARNA["oranye"],
+                cornerRadiusTopLeft=4,
+                cornerRadiusTopRight=4,
+            )
+            .encode(
+                x=alt.X(
+                    "Varian:N",
+                    title="Varian",
+                    sort=None,
+                    axis=alt.Axis(
+                        labelAngle=-35,
+                        labelLimit=140,
+                        labelColor=WARNA["espresso"],
+                        titleColor=WARNA["cokelat"],
+                    ),
+                ),
+                y=alt.Y("Stok:Q", title="Stok tersedia", axis=sumbu_nilai),
+                tooltip=[
+                    alt.Tooltip("Varian:N", title="Varian"),
+                    alt.Tooltip("Stok:Q", title="Stok tersedia"),
+                    alt.Tooltip("Status:N", title="Status"),
+                ],
+            )
+            .properties(height=280, background=WARNA["kartu"])
+        )
+        st.altair_chart(
+            grafik_stok, width="stretch", key="grafik_stok_produk"
+        )
+        st.caption(
+            f"Stok tersedia = sisa pada catatan penjualan terakhir tiap varian. "
+            f"Stok rendah bila ≤ {config.STOK_RENDAH}."
+        )
+
     # DB-04: MAE model dan baseline dari pelatihan terakhir.
     st.markdown("#### MAE model dan baseline")
-    mae = ambil_mae_terakhir(db_path=config.DB_PATH)
     if mae is None:
         st.info(PESAN_BELUM_ADA_MAE)
     else:
@@ -478,6 +838,26 @@ def tampilkan(user: dict | None) -> None:
             st.warning(
                 "Model lebih buruk daripada baseline. Angka ditampilkan apa adanya."
             )
+
+    # Informasi produk dengan permintaan tertinggi pada filter aktif.
+    st.markdown("#### Produk dengan permintaan tertinggi")
+    peringkat = permintaan_tertinggi(rows)[:3]
+    if peringkat:
+        st.dataframe(
+            pd.DataFrame(
+                [
+                    {
+                        "Peringkat": baris["peringkat"],
+                        "Varian": baris["varian"],
+                        "Total terjual": baris["total_terjual"],
+                    }
+                    for baris in peringkat
+                ]
+            ),
+            hide_index=True,
+            width="stretch",
+        )
+        st.caption("Berdasarkan total terjual pada filter tanggal/varian.")
 
     # DB-05: tabel data terfilter dan unduhan CSV.
     st.markdown("#### Tabel data penjualan")

@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS login_attempts (
 CREATE TABLE IF NOT EXISTS products (
     id INTEGER PRIMARY KEY,
     nama TEXT NOT NULL COLLATE NOCASE UNIQUE,
+    kategori TEXT NOT NULL DEFAULT 'Donat',
     harga INTEGER NOT NULL CHECK (harga > 0),
     aktif INTEGER NOT NULL DEFAULT 1 CHECK (aktif IN (0, 1))
 );
@@ -109,10 +110,19 @@ def get_connection(db_path: str | Path | None = None) -> sqlite3.Connection:
 
 
 def init_db(db_path: str | Path | None = None) -> None:
-    """Buat semua tabel bila belum ada."""
+    """Buat semua tabel bila belum ada dan migrasi kolom kategori produk."""
     conn = get_connection(db_path)
     try:
         conn.executescript(SCHEMA)
+        kolom_produk = {
+            baris["name"] for baris in conn.execute("PRAGMA table_info(products)")
+        }
+        # Database lama belum punya kolom kategori: tambahkan dengan aman.
+        if "kategori" not in kolom_produk:
+            conn.execute(
+                "ALTER TABLE products ADD COLUMN kategori "
+                "TEXT NOT NULL DEFAULT 'Donat'"
+            )
         conn.commit()
     finally:
         conn.close()

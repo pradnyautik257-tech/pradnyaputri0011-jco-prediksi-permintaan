@@ -24,6 +24,9 @@ DB_PATH = _baca_db_path()
 # Persentase cadangan produksi 5% (PRD bagian 11)
 BACKUP_RATE = 0.05
 
+# Ambang stok rendah untuk tampilan persediaan (bukan aturan PRD inti)
+STOK_RENDAH = 10
+
 # Parameter data dummy (PRD bagian 11)
 DUMMY_OUTLETS = 1
 DUMMY_PRODUCT_COUNT = 8

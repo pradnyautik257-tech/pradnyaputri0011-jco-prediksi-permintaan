@@ -366,12 +366,14 @@ def ambil_rencana_tanggal(
     tanggal_iso = _ke_tanggal_iso(tanggal)
     sql = """
         SELECT pp.id, pp.prediction_id, pp.product_id, p.nama AS varian,
-               pp.tanggal, pp.rekomendasi, pp.jumlah_disetujui, pp.status,
-               pp.alasan, pp.approved_by, u.username AS approved_username,
-               pp.approved_at
+               p.kategori, pp.tanggal, pp.rekomendasi,
+               pp.jumlah_disetujui, pp.status, pp.alasan, pp.approved_by,
+               u.username AS approved_username, pp.approved_at,
+               pr.prediksi AS prediksi
         FROM production_plans pp
         JOIN products p ON p.id = pp.product_id
         LEFT JOIN users u ON u.id = pp.approved_by
+        LEFT JOIN predictions pr ON pr.id = pp.prediction_id
         WHERE pp.tanggal = ?
     """
     if hanya_disetujui:
@@ -380,5 +382,62 @@ def ambil_rencana_tanggal(
     conn = get_connection(db_path)
     try:
         return [dict(baris) for baris in conn.execute(sql, (tanggal_iso,)).fetchall()]
+    finally:
+        conn.close()
+
+
+def ambil_prediksi_terbaru_tanggal(tanggal, db_path=None) -> list[dict]:
+    """Prediksi terbaru per varian aktif pada satu tanggal target."""
+    tanggal_iso = _ke_tanggal_iso(tanggal)
+    conn = get_connection(db_path)
+    try:
+        return [
+            dict(baris)
+            for baris in conn.execute(
+                """
+                SELECT pr.id AS prediction_id, pr.product_id,
+                       p.nama AS varian, p.kategori, pr.tanggal,
+                       pr.promo, pr.libur, pr.prediksi, pr.run_id
+                FROM predictions pr
+                JOIN products p ON p.id = pr.product_id
+                WHERE p.aktif = 1 AND pr.tanggal = ?
+                  AND pr.id = (
+                      SELECT MAX(pr2.id) FROM predictions pr2
+                      WHERE pr2.product_id = pr.product_id
+                        AND pr2.tanggal = pr.tanggal
+                  )
+                ORDER BY p.nama COLLATE NOCASE
+                """,
+                (tanggal_iso,),
+            ).fetchall()
+        ]
+    finally:
+        conn.close()
+
+
+def ambil_rencana_rentang(
+    tanggal_mulai, tanggal_selesai, db_path=None
+) -> list[dict]:
+    """Semua rencana produksi dalam rentang tanggal (untuk laporan)."""
+    conn = get_connection(db_path)
+    try:
+        return [
+            dict(baris)
+            for baris in conn.execute(
+                """
+                SELECT pp.id, pp.tanggal, p.nama AS varian, p.kategori,
+                       pp.rekomendasi, pp.jumlah_disetujui, pp.status,
+                       pp.alasan, u.username AS approved_username,
+                       pp.approved_at, pr.prediksi AS prediksi
+                FROM production_plans pp
+                JOIN products p ON p.id = pp.product_id
+                LEFT JOIN users u ON u.id = pp.approved_by
+                LEFT JOIN predictions pr ON pr.id = pp.prediction_id
+                WHERE pp.tanggal BETWEEN ? AND ?
+                ORDER BY pp.tanggal DESC, p.nama COLLATE NOCASE
+                """,
+                (_ke_tanggal_iso(tanggal_mulai), _ke_tanggal_iso(tanggal_selesai)),
+            ).fetchall()
+        ]
     finally:
         conn.close()

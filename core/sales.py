@@ -31,7 +31,7 @@ PESAN_DATA_GANDA = "Data varian ini pada tanggal tersebut sudah ada."
 
 def daftar_varian(db_path=None, hanya_aktif: bool = False) -> list[dict]:
     """Kembalikan daftar varian, terurut menurut nama."""
-    sql = "SELECT id, nama, harga, aktif FROM products"
+    sql = "SELECT id, nama, kategori, harga, aktif FROM products"
     if hanya_aktif:
         sql += " WHERE aktif = 1"
     sql += " ORDER BY nama COLLATE NOCASE"
@@ -55,16 +55,27 @@ def _periksa_varian(nama: str, harga) -> str:
     return nama
 
 
-def tambah_varian(nama: str, harga, db_path=None) -> int:
+def _periksa_kategori(kategori) -> str:
+    teks = str(kategori or "Donat").strip()
+    if not teks:
+        raise ValueError("Kategori varian wajib diisi.")
+    return teks
+
+
+def tambah_varian(
+    nama: str, harga, db_path=None, kategori: str = "Donat"
+) -> int:
     """Tambah varian baru (VR-01); nama unik tanpa beda huruf (VR-02)."""
     nama = _periksa_varian(nama, harga)
+    kategori = _periksa_kategori(kategori)
     conn = get_connection(db_path)
     try:
         with conn:
             try:
                 hasil = conn.execute(
-                    "INSERT INTO products (nama, harga, aktif) VALUES (?, ?, 1)",
-                    (nama, int(harga)),
+                    "INSERT INTO products (nama, kategori, harga, aktif) "
+                    "VALUES (?, ?, ?, 1)",
+                    (nama, kategori, int(harga)),
                 )
             except sqlite3.IntegrityError:
                 raise ValueError("Nama varian sudah digunakan.") from None
@@ -73,17 +84,35 @@ def tambah_varian(nama: str, harga, db_path=None) -> int:
         conn.close()
 
 
-def ubah_varian(product_id: int, nama: str, harga, db_path=None) -> None:
-    """Ubah nama dan harga varian; status aktif tidak berubah."""
+def ubah_varian(
+    product_id: int,
+    nama: str,
+    harga,
+    db_path=None,
+    kategori: str | None = None,
+) -> None:
+    """Ubah nama, kategori, dan harga varian; status aktif tidak berubah."""
     nama = _periksa_varian(nama, harga)
     conn = get_connection(db_path)
     try:
         with conn:
             try:
-                hasil = conn.execute(
-                    "UPDATE products SET nama = ?, harga = ? WHERE id = ?",
-                    (nama, int(harga), product_id),
-                )
+                if kategori is None:
+                    hasil = conn.execute(
+                        "UPDATE products SET nama = ?, harga = ? WHERE id = ?",
+                        (nama, int(harga), product_id),
+                    )
+                else:
+                    hasil = conn.execute(
+                        "UPDATE products SET nama = ?, kategori = ?, harga = ? "
+                        "WHERE id = ?",
+                        (
+                            nama,
+                            _periksa_kategori(kategori),
+                            int(harga),
+                            product_id,
+                        ),
+                    )
             except sqlite3.IntegrityError:
                 raise ValueError("Nama varian sudah digunakan.") from None
             if hasil.rowcount == 0:
@@ -376,6 +405,30 @@ def ubah_penjualan(
             if hasil.rowcount == 0:
                 return False, "Data penjualan tidak ditemukan."
             return True, "Perubahan data tersimpan."
+    finally:
+        conn.close()
+
+
+def ambil_riwayat_penjualan(db_path=None, batas: int = 100) -> list[dict]:
+    """Ambil riwayat transaksi penjualan terbaru untuk ditampilkan."""
+    conn = get_connection(db_path)
+    try:
+        return [
+            dict(baris)
+            for baris in conn.execute(
+                """
+                SELECT s.id, s.tanggal, p.nama AS varian, p.kategori,
+                       s.terjual, s.sisa, s.stok_habis, s.promo, s.libur,
+                       u.username
+                FROM sales s
+                JOIN products p ON p.id = s.product_id
+                JOIN users u ON u.id = s.user_id
+                ORDER BY s.tanggal DESC, p.nama COLLATE NOCASE
+                LIMIT ?
+                """,
+                (int(batas),),
+            ).fetchall()
+        ]
     finally:
         conn.close()
 

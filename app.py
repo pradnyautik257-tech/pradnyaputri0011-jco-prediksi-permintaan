@@ -1,5 +1,6 @@
 """Aplikasi J.CO SmartBake: login dan navigasi sesuai peran (PRD bagian 4-5)."""
 
+import html
 import streamlit as st
 
 from core import config
@@ -14,19 +15,23 @@ from core.ui import (
 from pages_app import (
     dashboard,
     input_penjualan,
+    laporan,
     masuk,
+    persediaan_stok,
     prediksi,
     rencana_produksi,
     varian,
 )
 
-# Urutan menu dan peran mengikuti PRD bagian 4.
+# Urutan menu sidebar; hak akses tiap halaman tetap mengikuti PRD.
 SEMUA_HALAMAN = (
-    ("Input penjualan", input_penjualan),
-    ("Rencana produksi", rencana_produksi),
-    ("Varian", varian),
-    ("Prediksi", prediksi),
-    ("Dashboard", dashboard),
+    (":material/dashboard: Dashboard", dashboard),
+    (":material/bakery_dining: Data Produk", varian),
+    (":material/receipt_long: Data Penjualan", input_penjualan),
+    (":material/insights: Prediksi Permintaan AI", prediksi),
+    (":material/fact_check: Rekomendasi Produksi", rencana_produksi),
+    (":material/warehouse: Persediaan Stok", persediaan_stok),
+    (":material/bar_chart: Laporan", laporan),
 )
 
 
@@ -37,7 +42,7 @@ def keluar() -> None:
 
 def main() -> None:
     st.set_page_config(
-        page_title="J.CO SmartBake",
+        page_title="J.CO SmartBake AI",
         page_icon=ikon_halaman(),
         layout="wide",
     )
@@ -60,13 +65,36 @@ def main() -> None:
 
     with st.sidebar:
         with st.container(key="sidebar_brand"):
-            tampilkan_merek(ukuran_logo=104)
+            tampilkan_merek(ukuran_logo=88)
             tampilkan_keterangan()
-        st.caption(f"Masuk sebagai {user['username']} ({user['role']})")
+            st.markdown(
+                '<div class="sidebar-sub">Prediksi &amp; produksi donat</div>',
+                unsafe_allow_html=True,
+            )
         label_terpilih = st.radio(
-            "Navigasi", daftar_label, key="halaman"
+            "Navigasi", daftar_label, key="halaman", label_visibility="collapsed"
         )
-        if st.button("Keluar", key="tombol_keluar", width="stretch"):
+        nama = html.escape(str(user["username"]))
+        inisial = html.escape(str(user["username"])[:1].upper())
+        peran = "Manajer gerai" if user["role"] == "manajer" else "Staf gerai"
+        st.markdown(
+            f"""
+            <div class="sidebar-user-label">Masuk sebagai</div>
+            <div class="sidebar-user">
+              <div class="sidebar-avatar">{inisial}</div>
+              <div>
+                <div class="sidebar-user-nama">{nama}</div>
+                <div class="sidebar-user-peran">{peran}</div>
+              </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        if st.button(
+            ":material/logout: Keluar",
+            key="tombol_keluar",
+            width="stretch",
+        ):
             keluar()
             st.rerun()
 

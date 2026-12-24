@@ -69,14 +69,17 @@ def test_ai01_ai02_ai06_layar_prediksi_menampilkan_hasil_dan_peringatan(
 ):
     at = buka_layar_prediksi()
     assert len(at.exception) == 0
-    assert at.subheader[0].value == "Prediksi"
+    assert at.subheader[0].value == "Prediksi Permintaan AI"
     assert any("Belum ada hasil prediksi" in info.value for info in at.info)
 
     at.button(key="tombol_prediksi").click().run()
     assert len(at.exception) == 0
-    assert len(at.metric) == 2
+    assert len(at.metric) == 5
     assert at.metric[0].label == "MAE model"
     assert at.metric[1].label == "MAE baseline"
+    assert any(m.label == "Total prediksi" for m in at.metric)
+    assert any(m.label == "Total rekomendasi produksi" for m in at.metric)
+    assert len(at.get("vega_lite_chart")) == 1
     assert not any(
         peringatan.value == PESAN_HARI_SEBELUMNYA for peringatan in at.warning
     )

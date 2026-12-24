@@ -12,13 +12,45 @@ from core.db import get_connection, init_db
 ROOT = Path(__file__).resolve().parent.parent
 APP_PATH = ROOT / "app.py"
 
-# (nama modul, judul layar, peran yang diizinkan) sesuai PRD bagian 4.
+# (nama modul, judul layar, peran yang diizinkan, label menu sidebar).
 DAFTAR_HALAMAN = (
-    ("input_penjualan", "Input penjualan", ("staf", "manajer")),
-    ("rencana_produksi", "Rencana produksi", ("staf", "manajer")),
-    ("varian", "Varian", ("manajer",)),
-    ("prediksi", "Prediksi", ("manajer",)),
-    ("dashboard", "Dashboard", ("manajer",)),
+    (
+        "dashboard",
+        "Dashboard",
+        ("manajer",),
+        ":material/dashboard: Dashboard",
+    ),
+    (
+        "varian",
+        "Data Produk",
+        ("manajer",),
+        ":material/bakery_dining: Data Produk",
+    ),
+    (
+        "input_penjualan",
+        "Data Penjualan",
+        ("staf", "manajer"),
+        ":material/receipt_long: Data Penjualan",
+    ),
+    (
+        "prediksi",
+        "Prediksi Permintaan AI",
+        ("manajer",),
+        ":material/insights: Prediksi Permintaan AI",
+    ),
+    (
+        "rencana_produksi",
+        "Rekomendasi Produksi",
+        ("staf", "manajer"),
+        ":material/fact_check: Rekomendasi Produksi",
+    ),
+    (
+        "persediaan_stok",
+        "Persediaan Stok",
+        ("manajer",),
+        ":material/warehouse: Persediaan Stok",
+    ),
+    ("laporan", "Laporan", ("manajer",), ":material/bar_chart: Laporan"),
 )
 
 
@@ -67,8 +99,8 @@ def masuk(at, username, password):
 def test_ak01_sebelum_login_hanya_layar_masuk(db_app):
     at = buka_app()
     assert len(at.exception) == 0
-    assert at.text_input(key="username").label == "Username"
-    assert at.text_input(key="password").label == "Password"
+    assert at.text_input(key="username").label == "Nama pengguna"
+    assert at.text_input(key="password").label == "Kata sandi"
     assert at.button(key="tombol_masuk").label == "Masuk"
     # Navigasi dan data belum boleh tampil (AK-01).
     assert len(at.sidebar.radio) == 0
@@ -101,8 +133,8 @@ def test_ak03_staf_hanya_melihat_menu_yang_diizinkan(db_app):
     assert len(at.exception) == 0
     assert at.session_state["user"]["role"] == "staf"
     assert at.sidebar.radio(key="halaman").options == [
-        "Input penjualan",
-        "Rencana produksi",
+        ":material/receipt_long: Data Penjualan",
+        ":material/fact_check: Rekomendasi Produksi",
     ]
 
 
@@ -112,11 +144,11 @@ def test_ak03_manajer_mendapat_semua_menu_dan_bisa_membukanya(db_app):
     assert len(at.exception) == 0
     assert at.session_state["user"]["role"] == "manajer"
 
-    pilihan = [judul for _, judul, _ in DAFTAR_HALAMAN]
+    pilihan = [label for _, _, _, label in DAFTAR_HALAMAN]
     assert at.sidebar.radio(key="halaman").options == pilihan
 
-    for judul in pilihan:
-        at.sidebar.radio(key="halaman").set_value(judul).run()
+    for _, judul, _, label in DAFTAR_HALAMAN:
+        at.sidebar.radio(key="halaman").set_value(label).run()
         assert len(at.error) == 0
         assert len(at.exception) == 0
         assert at.subheader[0].value == judul
@@ -135,13 +167,13 @@ def test_ak04_keluar_menghapus_sesi_dan_kembali_ke_layar_masuk(db_app):
 
 
 @pytest.mark.parametrize(
-    "nama_modul,judul,peran_diizinkan",
+    "nama_modul,judul,peran_diizinkan,label_menu",
     DAFTAR_HALAMAN,
     ids=[h[0] for h in DAFTAR_HALAMAN],
 )
 @pytest.mark.parametrize("role", [None, "staf", "manajer"])
 def test_ak03_setiap_halaman_memeriksa_peran(
-    nama_modul, judul, peran_diizinkan, role, tmp_path, monkeypatch
+    nama_modul, judul, peran_diizinkan, label_menu, role, tmp_path, monkeypatch
 ):
     # Halaman yang diizinkan membaca database; pakai database sementara.
     db_path = tmp_path / "halaman.db"

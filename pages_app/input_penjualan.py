@@ -13,13 +13,14 @@ from core import config
 from core.auth import periksa_peran
 from core.sales import (
     ambil_penjualan_tanggal,
+    ambil_riwayat_penjualan,
     daftar_varian,
     save_sales,
     ubah_penjualan,
     validasi_csv,
 )
 
-JUDUL = "Input penjualan"
+JUDUL = "Data Penjualan"
 PERAN_DIIZINKAN = ("staf", "manajer")
 PESAN_PROSES_GAGAL = "Proses gagal. Coba lagi."
 
@@ -50,6 +51,11 @@ def tampilkan(user: dict | None) -> None:
         return
 
     st.subheader(JUDUL)
+    st.markdown(
+        '<p class="halaman-sub">Catat penjualan harian, unggah CSV, dan '
+        "lihat riwayat transaksi.</p>",
+        unsafe_allow_html=True,
+    )
     _tampilkan_flash()
 
     hari_ini = date.today()
@@ -182,6 +188,35 @@ def tampilkan(user: dict | None) -> None:
         if jumlah_tersimpan:
             st.session_state["versi_input"] = versi + 1
         _pesan_flash(sukses=sukses, kesalahan=daftar_kesalahan)
+
+    st.markdown("#### Riwayat transaksi")
+    riwayat = ambil_riwayat_penjualan(db_path=config.DB_PATH, batas=50)
+    if not riwayat:
+        st.info("Belum ada transaksi penjualan yang tercatat.")
+    else:
+        st.dataframe(
+            pd.DataFrame(
+                [
+                    {
+                        "Tanggal": baris["tanggal"],
+                        "Varian": baris["varian"],
+                        "Kategori": baris["kategori"],
+                        "Terjual": int(baris["terjual"]),
+                        "Sisa": int(baris["sisa"]),
+                        "Stok habis": (
+                            "Ya" if int(baris["stok_habis"]) == 1 else "Tidak"
+                        ),
+                        "Promo": "Ya" if int(baris["promo"]) == 1 else "Tidak",
+                        "Libur": "Ya" if int(baris["libur"]) == 1 else "Tidak",
+                        "Dicatat oleh": baris["username"],
+                    }
+                    for baris in riwayat
+                ]
+            ),
+            hide_index=True,
+            width="stretch",
+        )
+        st.caption("Menampilkan maksimal 50 transaksi terbaru.")
 
     st.markdown("#### Unggah CSV")
     with st.expander("Format CSV"):

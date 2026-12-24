@@ -5,6 +5,7 @@ Aturan mengikuti PRD bagian 4, 8, dan 9.
 
 from datetime import date
 
+import altair as alt
 import pandas as pd
 import streamlit as st
 
@@ -12,8 +13,9 @@ from core import config
 from core.auth import periksa_peran
 from core.model import predict
 from core.plans import hitung_rekomendasi, setujui_prediksi
+from core.ui import WARNA
 
-JUDUL = "Prediksi"
+JUDUL = "Prediksi Permintaan AI"
 PERAN_DIIZINKAN = ("manajer",)
 PESAN_PROSES_GAGAL = "Proses gagal. Coba lagi."
 
@@ -25,6 +27,11 @@ def tampilkan(user: dict | None) -> None:
         return
 
     st.subheader(JUDUL)
+    st.markdown(
+        '<p class="halaman-sub">Pilih tanggal target, promo, dan libur untuk '
+        "melihat prediksi permintaan tiap varian.</p>",
+        unsafe_allow_html=True,
+    )
 
     # Data seed berakhir kemarin, jadi H+1 adalah hari ini.
     tanggal_default = date.today()
@@ -36,7 +43,15 @@ def tampilkan(user: dict | None) -> None:
         )
         promo = st.checkbox("Promo", key="promo_target")
         libur = st.checkbox("Libur", key="libur_target")
-        if st.form_submit_button("Prediksi", key="tombol_prediksi"):
+        if st.form_submit_button(
+            "Prediksi",
+            key="tombol_prediksi",
+            type=(
+                "primary"
+                if st.session_state.get("hasil_prediksi") is None
+                else "secondary"
+            ),
+        ):
             try:
                 hasil_baru = predict(
                     tanggal,
@@ -84,6 +99,24 @@ def tampilkan(user: dict | None) -> None:
         st.info("Belum ada varian aktif. Tambahkan varian lebih dahulu.")
         return
 
+    angka_prediksi = [
+        float(baris["prediksi"])
+        for baris in hasil["hasil"]
+        if baris["prediksi"] is not None
+    ]
+    ringkasan_prediksi = st.columns(3)
+    ringkasan_prediksi[0].metric(
+        "Total prediksi", f"{sum(angka_prediksi):,.2f}"
+    )
+    ringkasan_prediksi[1].metric(
+        "Total rekomendasi produksi",
+        f"{sum(hitung_rekomendasi(n) for n in angka_prediksi)}",
+    )
+    ringkasan_prediksi[2].metric(
+        "Varian tanpa riwayat",
+        f"{sum(1 for b in hasil['hasil'] if b['prediksi'] is None)} varian",
+    )
+
     tabel = []
     for baris in hasil["hasil"]:
         prediksi = baris["prediksi"]
@@ -111,6 +144,71 @@ def tampilkan(user: dict | None) -> None:
         f"Waktu prediksi: {hasil['waktu_detik']:.3f} detik "
         f"(latih {hasil['jumlah_latih']} baris, uji {hasil['jumlah_uji']} baris)."
     )
+
+    data_grafik = []
+    for baris in hasil["hasil"]:
+        if baris["prediksi"] is not None:
+            data_grafik.append(
+                {
+                    "Varian": baris["varian"],
+                    "Seri": "Prediksi",
+                    "Nilai": float(baris["prediksi"]),
+                }
+            )
+        if baris.get("rata4minggu") is not None:
+            data_grafik.append(
+                {
+                    "Varian": baris["varian"],
+                    "Seri": "Rata-rata 4 minggu",
+                    "Nilai": float(baris["rata4minggu"]),
+                }
+            )
+    if data_grafik:
+        st.markdown("#### Grafik prediksi vs rata-rata 4 minggu")
+        grafik = (
+            alt.Chart(pd.DataFrame(data_grafik))
+            .mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4)
+            .encode(
+                x=alt.X(
+                    "Varian:N",
+                    title="Varian",
+                    sort=None,
+                    axis=alt.Axis(
+                        labelAngle=-35,
+                        labelLimit=140,
+                        labelColor=WARNA["espresso"],
+                        titleColor=WARNA["cokelat"],
+                    ),
+                ),
+                y=alt.Y(
+                    "Nilai:Q",
+                    title="Jumlah terjual",
+                    axis=alt.Axis(
+                        labelColor=WARNA["espresso"],
+                        titleColor=WARNA["cokelat"],
+                        gridColor=WARNA["garis"],
+                    ),
+                ),
+                xOffset=alt.XOffset("Seri:N", title="Keterangan"),
+                color=alt.Color(
+                    "Seri:N",
+                    title="Keterangan",
+                    scale=alt.Scale(
+                        domain=["Prediksi", "Rata-rata 4 minggu"],
+                        range=[WARNA["cokelat_grafik"], WARNA["oranye"]],
+                    ),
+                ),
+                tooltip=[
+                    alt.Tooltip("Varian:N", title="Varian"),
+                    alt.Tooltip("Seri:N", title="Keterangan"),
+                    alt.Tooltip("Nilai:Q", title="Jumlah", format=".2f"),
+                ],
+            )
+            .properties(height=300, background=WARNA["kartu"])
+        )
+        st.altair_chart(
+            grafik, width="stretch", key="grafik_prediksi_varian"
+        )
 
     st.markdown("#### Tinjau dan setujui rencana")
     st.caption(

@@ -70,7 +70,7 @@ def hitung_penjualan(db_path):
 def test_vr01_vr02_vr03_layar_varian_tambah_ubah_nonaktifkan(db_ui):
     at = buka_halaman("varian", USER_MANAJER)
     assert len(at.exception) == 0
-    assert at.subheader[0].value == "Varian"
+    assert at.subheader[0].value == "Data Produk"
 
     # Tambah varian baru lewat formulir.
     at.text_input(key="nama_varian_baru").set_value("Donat Baru")
@@ -104,7 +104,7 @@ def test_vr01_vr02_vr03_layar_varian_tambah_ubah_nonaktifkan(db_ui):
 def test_pj03_layar_input_simpan_lalu_ubah_tanpa_baris_baru(db_ui):
     at = buka_halaman("input_penjualan", USER_STAF)
     assert len(at.exception) == 0
-    assert at.subheader[0].value == "Input penjualan"
+    assert at.subheader[0].value == "Data Penjualan"
 
     # Simpan awal: 3 varian aktif mendapat baris baru.
     at.button(key="tombol_simpan_penjualan").click().run()

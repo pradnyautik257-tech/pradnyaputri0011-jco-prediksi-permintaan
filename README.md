@@ -4,11 +4,13 @@ Aplikasi prediksi permintaan dan rekomendasi produksi donat untuk studi kasus ak
 
 Fitur utama:
 - Login dengan peran `staf` dan `manajer`, batas 5 kali gagal login per 15 menit, dan pemeriksaan peran di setiap layar.
-- Pengelolaan varian (tambah, ubah, nonaktifkan) khusus manajer.
-- Input penjualan harian manual atau unggah CSV (hanya `.csv`, maksimal 2 MB), termasuk validasi per baris dan perubahan data lama melalui ubah.
-- Prediksi `RandomForestRegressor(random_state=42)` dengan fitur varian, hari, bulan, promo, libur, penjualan 7 hari sebelumnya, dan rata-rata 4 minggu hari yang sama.
-- Rekomendasi produksi = prediksi x 1,05 dibulatkan ke atas, persetujuan manajer, dan rencana produksi.
-- Dashboard manajer: filter tanggal/varian, ringkasan aktual, grafik penjualan harian, prediksi vs realisasi, MAE, dan unduh CSV.
+- Sidebar modern oranye/cokelat/putih dengan menu berikon: Dashboard, Data Produk, Data Penjualan, Prediksi Permintaan AI, Rekomendasi Produksi, Persediaan Stok, dan Laporan.
+- Pengelolaan produk donat (nama, kategori, harga, tambah/ubah/nonaktifkan) khusus manajer.
+- Data Penjualan harian manual atau unggah CSV (hanya `.csv`, maksimal 2 MB), validasi per baris, perubahan data lama melalui ubah, dan riwayat transaksi.
+- Prediksi Permintaan AI memakai `RandomForestRegressor(random_state=42)` dengan fitur varian, hari, bulan, promo, libur, penjualan 7 hari sebelumnya, dan rata-rata 4 minggu hari yang sama, dilengkapi grafik prediksi.
+- Rekomendasi Produksi = prediksi x 1,05 dibulatkan ke atas, menampilkan prediksi, stok tersedia, indikator perlu produksi, persetujuan manajer, dan pembatalan dengan konfirmasi.
+- Dashboard manajer: sapaan, tanggal, profil, kartu penjualan/produk/stok/rekomendasi, grafik penjualan, prediksi vs realisasi, stok, permintaan tertinggi, MAE, dan unduh CSV.
+- Persediaan Stok dan Laporan (penjualan, prediksi, produksi, stok) khusus manajer; stok tersedia dihitung dari sisa penjualan terakhir tiap varian dengan ambang stok rendah ≤ 10.
 
 ## 1. Instalasi di Windows (OP-01)
 
@@ -76,7 +78,7 @@ Atau tanpa aktivasi venv:
 
 Buka alamat lokal yang ditampilkan Streamlit (biasanya `http://localhost:8501`), lalu masuk dengan:
 - `manajer` + `DEMO_MANAGER_PASSWORD` dari `.env` untuk semua menu.
-- `staf` + `DEMO_STAFF_PASSWORD` dari `.env` untuk Input penjualan dan Rencana produksi.
+- `staf` + `DEMO_STAFF_PASSWORD` dari `.env` untuk Data Penjualan dan Rekomendasi Produksi.
 
 Contoh CSV berisi baris benar dan salah tersedia di `data/contoh_penjualan.csv`.
 
@@ -114,19 +116,19 @@ Seluruh pengujian menggunakan database sementara sehingga tidak mengubah databas
 ### NF-03 — mulai ulang aplikasi, data tetap ada
 
 1. Jalankan `streamlit run app.py`, masuk sebagai `manajer`.
-2. Catat data yang ada: jumlah baris di Dashboard, daftar di layar Varian, dan rencana produksi pada suatu tanggal.
-3. Tambahkan satu varian baru atau satu data penjualan, simpan, dan pastikan pesan berhasil muncul.
+2. Catat data yang ada: jumlah baris di Dashboard, daftar di layar Data Produk, dan rencana produksi pada suatu tanggal.
+3. Tambahkan satu produk baru atau satu data penjualan, simpan, dan pastikan pesan berhasil muncul.
 4. Hentikan aplikasi di terminal dengan `Ctrl+C`.
 5. Jalankan lagi `streamlit run app.py`, lalu masuk kembali (browser boleh meminta login lagi).
-6. Periksa Dashboard, Varian, dan Rencana produksi: data yang dicatat sebelumnya harus tetap ada.
+6. Periksa Dashboard, Data Produk, dan Rekomendasi Produksi: data yang dicatat sebelumnya harus tetap ada.
 
 ### NF-04 — dipakai di laptop dan tetap terbaca di ponsel
 
-1. Jalankan aplikasi dan buka di browser laptop. Periksa layar Masuk, Input penjualan, Varian, Prediksi, Rencana produksi, dan Dashboard.
+1. Jalankan aplikasi dan buka di browser laptop. Periksa layar Masuk, Dashboard, Data Produk, Data Penjualan, Prediksi Permintaan AI, Rekomendasi Produksi, Persediaan Stok, dan Laporan.
 2. Buka DevTools browser (F12), aktifkan mode perangkat ponsel, pilih lebar sekitar 360–390 px (atau perkecil lebar jendela).
 3. Periksa Dashboard: filter tanggal/varian dapat dipilih, kartu ringkasan tidak terpotong, grafik memenuhi lebar layar, label tanggal terbaca, dan tabel dapat digeser horizontal tanpa memotong teks penting.
-4. Periksa Input penjualan: tabel dapat digulir, tombol Simpan dan unggah CSV dapat dijangkau.
-5. Periksa Prediksi dan Rencana produksi: teks peringatan/status terbaca dan tombol dapat ditekan.
+4. Periksa Data Penjualan: tabel dapat digulir, tombol Simpan dan unggah CSV dapat dijangkau.
+5. Periksa Prediksi Permintaan AI dan Rekomendasi Produksi: teks peringatan/status terbaca dan tombol dapat ditekan.
 6. Periksa NF-05: status stok habis/promo/libur tampil sebagai teks `Ya`/`Tidak` di tabel, dan grafik prediksi vs realisasi memiliki legenda teks serta pola garis/bentuk titik yang berbeda, bukan hanya warna.
 
 ## 6. Cadangan database (OP-03)

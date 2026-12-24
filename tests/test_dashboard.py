@@ -11,6 +11,7 @@ from pages_app.dashboard import (
     buat_csv_data,
     hitung_persentase_terbuang,
     ringkas_harian,
+    ringkas_per_varian,
     ringkasan_penjualan,
 )
 
@@ -173,6 +174,24 @@ def test_db03_ringkas_harian(tmp_path):
         {"tanggal": "2026-12-20", "terjual": 150, "sisa": 12, "stok_habis": 0},
         {"tanggal": "2026-12-21", "terjual": 120, "sisa": 8, "stok_habis": 1},
     ]
+
+
+def test_db03_ringkas_per_varian_urut_persentase_terbuang(tmp_path):
+    db_path = _buat_db(tmp_path)
+    rows = ambil_penjualan_dashboard(
+        "2026-12-20", "2026-12-21", db_path=db_path
+    )
+    per_varian = ringkas_per_varian(rows)
+    assert [baris["varian"] for baris in per_varian] == ["Oreo", "Alcapone"]
+    assert per_varian[0]["terjual"] == 90
+    assert per_varian[0]["sisa"] == 10
+    assert per_varian[0]["persentase_terbuang"] == pytest.approx(10.0)
+    assert per_varian[1]["terjual"] == 180
+    assert per_varian[1]["sisa"] == 10
+    assert per_varian[1]["persentase_terbuang"] == pytest.approx(
+        10 / 190 * 100
+    )
+    assert ringkas_per_varian([]) == []
 
 
 def test_db03_prediksi_vs_realisasi_hanya_data_tersimpan(tmp_path):

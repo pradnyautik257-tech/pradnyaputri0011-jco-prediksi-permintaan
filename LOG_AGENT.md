@@ -801,3 +801,187 @@ Perintah: `.\.venv\Scripts\python.exe -m pytest -q`
 ```text
 style: percantik tampilan UI dengan tema krem dan cokelat
 ```
+
+## 2026-12-24 — Redesign UI/UX oranye-cokelat-putih dan halaman baru
+
+### Prompt
+"Redesign UI/UX aplikasi J.CO SmartBake AI agar modern, profesional, minimalis, elegan seperti dashboard SaaS. Warna utama oranye, cokelat, putih; background putih; card rounded dengan shadow halus; tipografi modern; ikon konsisten; responsif desktop/tablet/mobile. Sidebar dengan logo, Dashboard, Data Produk, Data Penjualan, Prediksi Permintaan, Rekomendasi Produksi, Persediaan Stok, Laporan, Logout, ikon setiap menu, menu aktif jelas, dapat diciutkan. Dashboard berisi sapaan, tanggal, profil, kartu statistik, grafik tren penjualan, prediksi vs aktual, stok, produk permintaan tertinggi. Data Produk dengan kategori; Data Penjualan dengan form, riwayat, CSV; Prediksi dengan ringkasan, grafik, perbandingan rata-rata, MAE; Rekomendasi Produksi dengan prediksi, stok, rekomendasi, status, tombol persetujuan; Persediaan Stok dengan daftar stok, status, indikator stok rendah, riwayat; Laporan dengan laporan penjualan/prediksi/produksi/stok, grafik performa, unduh laporan. Pertahankan backend/database/Random Forest, jangan hapus fitur, jangan ubah struktur database tanpa alasan, pisahkan komponen UI, pastikan semua tombol/menu berfungsi dan hak akses staf/manajer sesuai. Periksa struktur dan fitur dulu, redesign bertahap."
+
+### Keputusan yang disetujui pengguna ("pakai semua saran")
+1. Perubahan tema sebelumnya di-commit dulu sebagai baseline: commit `3e0e09c` (`style: percantik tampilan UI dengan tema krem dan cokelat`).
+2. Kolom `kategori` ditambahkan ke tabel `products` melalui migrasi aman di `init_db()` dengan default `"Donat"`; form tambah/ubah produk dapat mengisi kategori.
+3. Stok tersedia = nilai `sisa` pada catatan penjualan terakhir tiap varian; stok rendah bila `sisa <= 10` (`STOK_RENDAH` di `core/config.py`); riwayat stok diambil dari data penjualan.
+4. "Total penjualan" di Dashboard = omzet rupiah (`terjual x harga`); "Total produk terjual" = unit terjual.
+5. "Rekomendasi produksi" di Dashboard = total `ceil(prediksi x 1,05)` dari tanggal prediksi tersimpan terbaru.
+6. Data Penjualan tetap memakai tabel harian semua varian (validasi PJ-01 s.d. PJ-06 tidak berubah) ditambah tabel riwayat transaksi terbaru.
+7. Hak akses: Dashboard, Data Produk, Prediksi Permintaan AI, Persediaan Stok, Laporan = manajer; Data Penjualan dan Rekomendasi Produksi = staf + manajer (staf hanya melihat rencana disetujui).
+8. Tombol Setujui di Prediksi tetap ada; di Rekomendasi Produksi manajer dapat menyetujui rekomendasi dari prediksi tersimpan terbaru memakai `setujui_prediksi` yang sudah ada.
+
+### File yang dibuat/diubah
+- `.streamlit/config.toml` — tema Streamlit oranye `#E87722`, latar putih `#FFFFFF`, sekunder `#FFF4EA`, teks `#2A1B14`.
+- `core/ui.py` — palet oranye/cokelat/putih, CSS sidebar gelap, menu aktif dengan garis oranye + teks tebal, kartu, tombol, tabel, alert, header dashboard, media query tablet (2 kolom) dan ponsel (1 kolom), tombol ciutkan sidebar selalu terlihat.
+- `app.py` — urutan menu baru berikon: 📊 Dashboard, 🍩 Data Produk, 🧾 Data Penjualan, 🔮 Prediksi Permintaan AI, 📦 Rekomendasi Produksi, 🏷️ Persediaan Stok, 📈 Laporan; tombol 🚪 Keluar; logika login/peran tidak berubah.
+- `core/db.py` — kolom `kategori` di skema `products` dan migrasi `ALTER TABLE` untuk database lama.
+- `core/config.py` — `STOK_RENDAH = 10`.
+- `core/sales.py` — `daftar_varian` menyertakan kategori; `tambah_varian`/`ubah_varian` menerima kategori; `ambil_riwayat_penjualan()` untuk tabel riwayat.
+- `core/stock.py` (baru) — `ambil_stok_terakhir()`, `peta_stok_terakhir()`, `ringkasan_stok()`, `ambil_riwayat_stok()`.
+- `core/plans.py` — `ambil_prediksi_terbaru_tanggal()`, `ambil_rencana_rentang()`; `ambil_rencana_tanggal()` menyertakan kategori dan prediksi.
+- `pages_app/masuk.py` — kartu masuk dengan merek "J.CO SmartBake AI", keterangan akademik, tombol oranye.
+- `pages_app/varian.py` — judul "Data Produk", tabel dengan kolom Kategori, form tambah/ubah dengan kategori.
+- `pages_app/input_penjualan.py` — judul "Data Penjualan", tambah bagian "Riwayat transaksi" (50 terbaru) dari data penjualan tersimpan.
+- `pages_app/prediksi.py` — judul "Prediksi Permintaan AI", kartu ringkasan total prediksi/rekomendasi/varian tanpa riwayat, grafik batang prediksi vs rata-rata 4 minggu.
+- `pages_app/rencana_produksi.py` — judul "Rekomendasi Produksi", bagian rekomendasi dari prediksi tersimpan terbaru (prediksi, stok, rekomendasi, status rencana, indikator "⚠ Perlu produksi"/"✓ Stok mencukupi"), tombol "Setujui rekomendasi produksi" untuk manajer; staf tetap hanya melihat rencana disetujui.
+- `pages_app/dashboard.py` — header sapaan/tanggal/profil, empat kartu utama (Total penjualan, Total produk terjual, Total stok tersedia, Rekomendasi produksi), ringkasan pemborosan & stok, grafik penjualan harian, prediksi vs realisasi, grafik stok produk, MAE, produk permintaan tertinggi, tabel & unduh CSV.
+- `pages_app/persediaan_stok.py` (baru) — kartu total stok/varian aktif/stok rendah, peringatan stok rendah, tabel status teks `⚠ Stok rendah`/`✓ Stok aman`, filter varian dan riwayat perubahan stok.
+- `pages_app/laporan.py` (baru) — filter tanggal, tab Laporan Penjualan (dengan grafik performa), Prediksi, Produksi, Stok; tombol unduh CSV per laporan.
+- `tests/test_redesign.py` (baru) — 8 uji untuk migrasi kategori, kategori tambah/ubah, stok/ringkasan, helper dashboard/rekomendasi, halaman Persediaan Stok, Laporan, persetujuan rekomendasi, riwayat penjualan.
+- `tests/test_app.py`, `tests/test_pages_tahap4.py`, `tests/test_pages_tahap5.py`, `tests/test_pages_tahap7.py` — menyesuaikan label menu/judul baru, jumlah metrik/grafik, dan halaman baru dalam uji peran.
+- `README.md` — daftar fitur dan nama menu diperbarui.
+- `LOG_AGENT.md` — catatan ini.
+- Tidak ada perubahan pada `core/auth.py`, `core/model.py`, algoritma Random Forest, atau aturan hak akses.
+
+### Masalah dan perbaikan
+1. Uji baru `test_stok_terakhir_dari_sisa_penjualan_dan_ringkasan` sempat gagal karena helper uji `_buat_db_dasar()` membuat penjualan untuk semua produk termasuk "Tanpa Riwayat". Penyebab: fixture tidak bisa membuat varian tanpa penjualan. Diperbaiki dengan melewati produk bernama "Tanpa Riwayat" di helper; kode aplikasi tidak berubah.
+2. Pada lebar browser 800 px, empat kartu metrik Dashboard terpotong karena dipaksa 4 kolom di area konten sempit. Penyebab: media query hanya menumpuk kolom di bawah 760 px. Diperbaiki dengan menambah breakpoint tablet ≤ 1100 px (2 kolom per baris), teks label/nilai metrik boleh membungkus, dan ponsel ≤ 760 px tetap 1 kolom.
+3. Tombol ciutkan sidebar tersembunyi sampai hover. Diperbaiki dengan CSS agar selalu terlihat di sidebar gelap.
+4. Tidak ada uji lain yang gagal; seluruh 124 uji lulus setelah perbaikan.
+
+### Verifikasi
+- Pemeriksaan visual browser desktop 800 px: halaman Masuk, Dashboard (header sapaan/profil, kartu 2 kolom, grafik), Persediaan Stok, Laporan (tab dan unduhan); sidebar baru dengan ikon, menu aktif, tombol ciutkan terlihat.
+- Uji akhir: `124 passed in 55.25s`.
+- Catatan logo: `assets/logo_jco.png` masih belum ada di workspace, jadi tampilan memakai teks "J.CO SmartBake AI"; helper otomatis memakai logo asli bila file diletakkan di path tersebut.
+
+### Hasil pytest (asli)
+Perintah: `.\.venv\Scripts\python.exe -m pytest -q`
+
+```text
+........................................................................ [ 58%]
+.................................................... [100%]
+124 passed in 55.25s
+```
+
+### Usulan pesan commit
+```text
+feat: redesign UI oranye-cokelat dan tambah halaman stok serta laporan
+```
+
+## 2026-12-24 — Penyesuaian layout mengikuti aplikasi referensi
+
+### Prompt
+"redesign http://localhost:8501/ agar ui/ux nya seperti ini https://prediksi-permintaan-appuksi-jco-veyq7qhksnxpvj6adajdow.streamlit.app/"
+
+### Perubahan tampilan
+- Halaman Masuk dibuat dua panel seperti referensi: panel merek cokelat gelap di kiri berisi identitas, headline "Produksi tepat, sisa lebih sedikit.", deskripsi, dan tiga poin fitur; kartu formulir putih di kanan berisi badge "Akses terbatas", judul "Masuk ke akun Anda", input "Nama pengguna"/"Kata sandi", tombol Masuk oranye penuh, dan catatan akun demo.
+- Sidebar: merek di atas, menu berikon, kartu profil pengguna (avatar inisial, nama, peran) di bagian bawah sebelum tombol Keluar; tombol ciutkan selalu terlihat.
+- Dashboard: header besar diganti judul + subjudul seperti referensi, kartu metrik putih tanpa garis atas oranye tebal, grafik tetap bertema oranye/cokelat.
+- Semua halaman utama mendapat subjudul deskriptif (`halaman-sub`).
+- Warna tetap oranye `#E87722`, cokelat `#5A3324`/`#241711`, putih `#FFFFFF` sesuai permintaan sebelumnya.
+- Penyesuaian responsif: pada lebar ≤ 1000 px panel merek dan kartu masuk ditumpuk, daftar fitur di panel merek disembunyikan agar formulir cepat terlihat; ≤ 760 px tetap satu kolom.
+
+### Verifikasi
+- `pytest -q`: `124 passed in 54.37s` (setelah perubahan layout utama; perubahan CSS terakhir tidak mengubah logika).
+- Pemeriksaan visual halaman Masuk lokal pada browser: panel merek, headline putih di latar cokelat, kartu formulir, dan tombol oranye tampil sesuai referensi dengan palet oranye/cokelat/putih.
+- Perubahan belum di-commit; usulan pesan commit tetap `feat: redesign UI oranye-cokelat dan tambah halaman stok serta laporan`.
+
+## 2026-12-24 — Penerapan palet oranye #F28C28, cokelat, putih krem
+
+### Prompt
+"Baca AGENTS.md. Ganti tema warna aplikasi J.CO SmartBake dari hijau menjadi oranye, cokelat, dan putih. Pertahankan tata letak, teks, menu, ikon, dan bentuk kartu yang sekarang. Jangan mengubah logika, database, model, atau hak akses. Warna: Sidebar #3E2317; menu aktif latar #5A3626, garis kiri dan ikon oranye #F28C28; kartu pengguna dan tombol Keluar #4C2C1D; 'SmartBake', avatar, tombol utama oranye #F28C28 dengan teks cokelat tua; latar halaman #FFF8F1; kartu #FFFFFF garis #F1E2D3; judul/angka #2F1A10; teks penjelasan #7A6254. Grafik: Terjual #6B3E26 dengan area transparan, Sisa #F28C28, Donat terbuang per varian batang oranye. Ikon kartu ringkasan latar oranye/cokelat muda; ikon Stok habis tetap merah. Terapkan semua halaman termasuk Masuk dan ponsel. Kumpulkan warna baru di satu file tema, pastikan kontras. Jalankan pytest, tampilkan hasil asli, sebutkan file, catat LOG, usulkan commit. Jangan push."
+
+### File yang diubah
+- `core/ui.py` — `WARNA` menjadi sumber palet tunggal: oranye `#F28C28`, cokelat tua `#3E2317`/`#2F1A10`, cokelat grafik `#6B3E26`, cokelat muda `#7A6254`/`#EADBCF`, oranye muda `#FDE7CF`, latar `#FFF8F1`, kartu `#FFFFFF`, garis `#F1E2D3`, sidebar aktif `#5A3626`, kartu sidebar `#4C2C1D`; CSS root/override diperbarui, nama merek "SmartBake" oranye, tombol utama/avatar teks cokelat tua, menu aktif latar `#5A3626`, kartu pengguna dan tombol Keluar `#4C2C1D`; warna hijau pada alert sukses dihapus; logo/teks fallback tetap.
+- `.streamlit/config.toml` — primaryColor `#F28C28`, backgroundColor `#FFF8F1`, secondaryBackgroundColor `#FDE7CF`, textColor `#2F1A10`.
+- `pages_app/dashboard.py` — grafik penjualan harian menjadi area/garis: Terjual cokelat `#6B3E26` dengan area transparan, Sisa oranye `#F28C28`; grafik prediksi vs realisasi memakai oranye vs cokelat; grafik stok memakai oranye; grid memakai warna tema.
+- `pages_app/prediksi.py` — grafik prediksi vs rata-rata memakai cokelat grafik dan oranye; grid memakai warna tema.
+- `pages_app/laporan.py` — grafik performa penjualan memakai area/garis cokelat `#6B3E26` transparan; grid memakai warna tema.
+- `LOG_AGENT.md` — catatan ini.
+- Tidak ada perubahan logika, database, model, menu, ikon, atau hak akses.
+
+### Verifikasi
+- `pytest -q`: `124 passed in 54.61s` (seluruh uji lulus).
+- Pencarian warna hijau lama (`#2F6B4F`, `#EDF5EF`, `#243B2A`) sudah tidak ada di `.streamlit/config.toml`, CSS, maupun kode grafik.
+- Server lokal dijalankan ulang dengan konfigurasi tema baru (`health: ok`).
+
+### Usulan pesan commit
+```text
+style: ganti tema aplikasi menjadi oranye, cokelat, dan putih
+```
+
+## 2026-12-24 — Lanjutan redesign mengikuti aplikasi referensi
+
+### Prompt
+"buatkan desain nya yang elegan dan ubah semua ui uix nya seperti ini https://prediksi-permintaan-appuksi-jco-veyq7qhksnxpvj6adajdow.streamlit.app/", lalu "lanjutkan".
+
+### File yang diubah pada lanjutan
+- `core/ui.py` — area konten diperlebar (`max-width: 1320px`, padding samping 2rem); panel Masuk tetap dua kolom di laptop, lebih ringkas pada lebar ≤1100 px, dan baru ditumpuk pada ≤760 px; radio lingkaran bawaan sidebar disembunyikan sehingga menu tampil bersih dengan latar aktif `#5A3626` dan garis kiri oranye; input tanggal/select dibuat putih; nilai kartu metrik tidak terpotong; alert info/sukses/peringatan/error memakai latar hangat dan garis kiri tema (bukan biru bawaan), ikon peringatan merah; sisa warna oranye lama pada rgba diperbarui ke `rgba(242, 140, 40, ...)`.
+- `pages_app/masuk.py` — rasio kolom panel merek dan formulir disesuaikan menjadi `[1.18, 1]`.
+- `pages_app/prediksi.py` — tombol "Prediksi" memakai gaya primer oranye sebelum ada hasil, lalu sekunder setelah hasil agar tombol "Setujui" menjadi aksi utama.
+- `pages_app/laporan.py` — angka "Total produk terjual" diformat dengan titik ribuan agar konsisten.
+- `LOG_AGENT.md` — catatan ini.
+
+### Verifikasi visual (browser lokal)
+- Desktop 1280×900: halaman Masuk (dua panel sejajar), Dashboard (kartu metrik, sidebar bersih tanpa radio bulat, input putih, grafik penjualan), Data Produk, Data Penjualan, Prediksi Permintaan AI (kosong, hasil, dan formulir Setujui), Rekomendasi Produksi, Persediaan Stok, dan Laporan.
+- Laptop 800 px: halaman Masuk tetap dua kolom seperti referensi; tidak ada overflow horizontal (`scrollWidth` = 800).
+- Ponsel 390×844: Dashboard satu kolom dan nilai rupiah utuh; sidebar dapat dibuka dan menampilkan menu, kartu pengguna, serta tombol Keluar dengan rapi.
+- Tidak ada perubahan pada database, model Random Forest, algoritma, atau hak akses.
+
+### Hasil pytest (asli)
+Perintah: `.\.venv\Scripts\python.exe -m pytest -q`
+
+```text
+........................................................................ [ 58%]
+.................................................... [100%]
+124 passed in 55.06s
+```
+
+### Status
+- Seluruh perubahan redesign (termasuk lanjutan ini) belum di-commit dan belum di-push.
+
+### Usulan pesan commit
+```text
+feat: redesign UI/UX oranye-cokelat mengikuti aplikasi referensi
+```
+
+## 2026-12-24 — Modernisasi UI/UX Dashboard mengikuti tampilan referensi
+
+### Prompt
+"moderninasiskan ui/ux nya seperti ini" dengan tangkapan layar aplikasi referensi (sidebar gelap, label "MASUK SEBAGAI", judul halaman besar, filter rentang waktu, empat kartu statistik berikon dan berdeskripsi, kartu "Tren penjualan harian" dan "Donat terbuang per varian" berdampingan).
+
+### File yang diubah
+- `core/ui.py` — judul halaman `h3` diperbesar (`clamp(1.85rem, 3.2vw, 2.2rem)`), subjudul `halaman-sub` diperjelas, jarak kartu dan tipografi disesuaikan; label sidebar "Masuk sebagai" bergaris pemisah; ikon garis menu dan tombol keluar ditata ulang (ikon menu aktif oranye `#F28C28`); kartu metrik memakai ikon Material Symbols, deskripsi abu-abu tanpa latar pil, dan tinggi seragam saat berdeskripsi; kartu grafik Dashboard dibuat satu wadah putih bergaris dengan subjudul; aturan responsif tablet/ponsel diperbarui untuk kartu, ikon, dan kartu grafik.
+- `app.py` — label menu memakai ikon garis Material (`dashboard`, `bakery_dining`, `receipt_long`, `insights`, `fact_check`, `warehouse`, `bar_chart`) dan tombol "Keluar" memakai ikon `logout`; label "Masuk sebagai" ditambahkan di atas kartu pengguna. Urutan menu, peran, dan logika login/logout tidak berubah.
+- `pages_app/dashboard.py` — fungsi baru `ringkas_per_varian(rows)` untuk menghitung persentase donat terbuang tiap varian (DB-03); grafik batang horizontal oranye "Donat terbuang per varian" dengan label persen; kartu grafik "Tren penjualan harian" dan "Donat terbuang per varian" disusun berdampingan; filter disusun satu baris dengan label "Rentang waktu & varian"; kartu metrik utama dan ringkasan memakai deskripsi singkat; format sumbu tanggal diperbaiki (`%d %b`, interval harian) dan opacity legenda disetel penuh. Grafik prediksi vs realisasi dan grafik stok tetap tersedia.
+- `tests/test_dashboard.py` — uji unit baru `test_db03_ringkas_per_varian_urut_persentase_terbuang` untuk urutan dan nilai persentase per varian.
+- `tests/test_pages_tahap7.py` — jumlah grafik Dashboard disesuaikan: 3 grafik tanpa prediksi (tren, donat terbuang, stok) dan 4 grafik dengan prediksi (ditambah prediksi vs realisasi).
+- `tests/test_app.py` — label menu yang diharapkan pada AppTest disesuaikan dengan sintaks ikon Material; tidak ada perubahan aturan hak akses.
+- Tidak ada perubahan pada database, model Random Forest, algoritma, atau aturan persetujuan.
+
+### Masalah dan perbaikan
+1. `st.metric(..., delta=...)` bawaan Streamlit menampilkan deskripsi sebagai pil abu-abu. Diperbaiki dengan latar transparan, padding nol, serta `delta_color="off"` dan `delta_arrow="off"` agar tampil sebagai teks keterangan biasa.
+2. Tinggi kartu metrik berbeda saat deskripsi terpotong menjadi dua baris di lebar sempit. Diperbaiki dengan tinggi minimum khusus kartu yang memiliki deskripsi (`:has([data-testid="stMetricDelta"])`); kartu tanpa deskripsi di halaman lain tetap ringkas. Diverifikasi tinggi kartu Dashboard 156 px dan kartu Persediaan Stok 112 px pada desktop.
+3. Legenda grafik harian tampak pucat karena mewarisi opacity area. Diperbaiki dengan `symbolOpacity=1` dan `symbolStrokeWidth=2.5`.
+4. Sumbu tanggal grafik prediksi menampilkan label ganda "12 PM". Diperbaiki dengan format `%d %b` dan `tickCount` interval harian bertahap 2 hari.
+5. Label radio sidebar mendukung ikon Material; diuji di browser dan AppTest, lalu semua label menu serta ekspektasi uji disesuaikan. Warna oranye pada ikon menu aktif tetap sesuai palet.
+
+### Verifikasi visual
+- Desktop 1440×1000: judul besar, label "Masuk sebagai", kartu statistik berikon dengan deskripsi, kartu grafik berdampingan, grafik batang donat terbuang oranye, legenda dan sumbu tanggal terbaca.
+- Tablet 800 px dan ponsel 390×844: tidak ada overflow horizontal (`scrollWidth` sama dengan lebar viewport); kartu menumpuk rapi, filter terbaca, sidebar dapat dibuka/diciutkan.
+- Persediaan Stok: kartu metrik ringkas, tabel dan pesan peringatan tetap terbaca; ikon menu garis konsisten.
+- Catatan: `assets/logo_jco.png` masih belum tersedia; tampilan memakai teks "J.CO SmartBake AI" tanpa membuat logo pengganti.
+
+### Hasil pytest (asli)
+Perintah: `.\.venv\Scripts\python.exe -m pytest -q`
+
+```text
+........................................................................ [ 57%]
+.....................................................                    [100%]
+125 passed in 38.85s
+```
+
+### Status
+- Seluruh perubahan belum di-commit dan belum di-push.
+
+### Usulan pesan commit
+```text
+feat: modernisasi UI/UX dashboard dengan kartu ikon dan grafik donat terbuang
+```

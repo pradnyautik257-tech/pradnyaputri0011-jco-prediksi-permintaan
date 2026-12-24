@@ -120,9 +120,12 @@ def test_db01_db02_db03_db05_dashboard_tanpa_prediksi_tetap_menampilkan_data(
     at = buka_dashboard()
     assert len(at.exception) == 0
 
-    # DB-02: ringkasan aktual, bukan target KPI.
+    # Kartu utama dan DB-02: ringkasan aktual, bukan target KPI.
     metrik = {m.label: m.value for m in at.metric}
-    assert metrik["Total terjual"] == "270"
+    assert metrik["Total penjualan"] == "Rp 2.700.000"
+    assert metrik["Total produk terjual"] == "270"
+    assert metrik["Total stok tersedia"] == "8"
+    assert metrik["Rekomendasi produksi"] == "-"
     assert metrik["Total sisa"] == "20"
     assert metrik["Persentase terbuang"] == "6.90%"
     assert metrik["Kejadian stok habis"] == "1 kejadian"
@@ -130,8 +133,9 @@ def test_db01_db02_db03_db05_dashboard_tanpa_prediksi_tetap_menampilkan_data(
         "bukan target KPI" in caption.value for caption in at.caption
     )
 
-    # DB-03: grafik penjualan harian ada; grafik prediksi kosong dengan pesan.
-    assert len(at.get("vega_lite_chart")) == 1
+    # DB-03: tren penjualan harian, donat terbuang per varian, dan stok;
+    # prediksi kosong.
+    assert len(at.get("vega_lite_chart")) == 3
     assert any(
         "Belum ada prediksi tersimpan untuk tanggal yang sudah lewat"
         in info.value
@@ -156,7 +160,8 @@ def test_db01_db02_db03_db05_dashboard_tanpa_prediksi_tetap_menampilkan_data(
     # DB-01: filter varian mengubah ringkasan.
     at.selectbox(key="dashboard_varian").set_value("Oreo").run()
     metrik_oreo = {m.label: m.value for m in at.metric}
-    assert metrik_oreo["Total terjual"] == "90"
+    assert metrik_oreo["Total penjualan"] == "Rp 900.000"
+    assert metrik_oreo["Total produk terjual"] == "90"
     assert metrik_oreo["Total sisa"] == "10"
     assert metrik_oreo["Kejadian stok habis"] == "0 kejadian"
 
@@ -168,8 +173,9 @@ def test_db03_db04_dashboard_dengan_prediksi_tersimpan(tmp_path, monkeypatch):
     at = buka_dashboard()
     assert len(at.exception) == 0
 
-    # Dua grafik: penjualan harian dan prediksi vs realisasi.
-    assert len(at.get("vega_lite_chart")) == 2
+    # Empat grafik: tren penjualan harian, donat terbuang per varian,
+    # prediksi vs realisasi, dan stok.
+    assert len(at.get("vega_lite_chart")) == 4
     assert not any(
         "Belum ada prediksi tersimpan" in info.value for info in at.info
     )
@@ -177,8 +183,12 @@ def test_db03_db04_dashboard_dengan_prediksi_tersimpan(tmp_path, monkeypatch):
         "Belum ada data pelatihan model" in info.value for info in at.info
     )
 
-    # DB-04: MAE model dan baseline berdampingan.
+    # Kartu utama, rekomendasi prediksi terbaru, dan DB-04 MAE.
     metrik = {m.label: m.value for m in at.metric}
+    assert metrik["Total penjualan"] == "Rp 2.700.000"
+    assert metrik["Total produk terjual"] == "270"
+    assert metrik["Total stok tersedia"] == "8"
+    assert metrik["Rekomendasi produksi"] == "132"
     assert metrik["MAE model"] == "3.2500"
     assert metrik["MAE baseline"] == "5.7500"
 
