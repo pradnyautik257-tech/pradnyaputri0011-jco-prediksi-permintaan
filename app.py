@@ -1,7 +1,16 @@
 """Aplikasi J.CO SmartBake: login dan navigasi sesuai peran (PRD bagian 4-5)."""
 
 import html
+import os
 import streamlit as st
+from pathlib import Path
+
+# Pastikan working directory adalah root proyek sebelum memuat konfigurasi
+# agar file .env dapat ditemukan oleh python-dotenv.
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+os.chdir(PROJECT_ROOT)
+from dotenv import load_dotenv
+load_dotenv()
 
 from core import config
 from core.auth import periksa_peran
