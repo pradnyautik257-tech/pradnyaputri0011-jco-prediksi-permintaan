@@ -15,8 +15,10 @@ load_dotenv()
 from core import config
 from core.db import init_db
 from core.auth import sync_demo_passwords, periksa_peran
+from core.seed import isi_data_dummy
 init_db(config.DB_PATH)
 sync_demo_passwords()
+isi_data_dummy(config.DB_PATH)
 from core.ui import ikon_halaman, muat_tema, tampilkan_merek
 from pages_app import (
     dashboard,
