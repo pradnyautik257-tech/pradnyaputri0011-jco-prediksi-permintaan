@@ -6,12 +6,7 @@ import streamlit as st
 from core import config
 from core.auth import periksa_peran
 from core.db import init_db
-from core.ui import (
-    ikon_halaman,
-    muat_tema,
-    tampilkan_keterangan,
-    tampilkan_merek,
-)
+from core.ui import ikon_halaman, muat_tema, tampilkan_merek
 from pages_app import (
     dashboard,
     input_penjualan,
@@ -66,7 +61,6 @@ def main() -> None:
     with st.sidebar:
         with st.container(key="sidebar_brand"):
             tampilkan_merek(ukuran_logo=88)
-            tampilkan_keterangan()
             st.markdown(
                 '<div class="sidebar-sub">Prediksi &amp; produksi donat</div>',
                 unsafe_allow_html=True,

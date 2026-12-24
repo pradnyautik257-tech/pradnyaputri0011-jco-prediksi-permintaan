@@ -107,6 +107,19 @@ def test_ak01_sebelum_login_hanya_layar_masuk(db_app):
     assert len(at.sidebar.button) == 0
 
 
+def test_login_menampilkan_akun_demo_dari_env(db_app, monkeypatch):
+    monkeypatch.setattr(config, "DEMO_MANAGER_PASSWORD", "uji-manajer")
+    monkeypatch.setattr(config, "DEMO_STAFF_PASSWORD", "uji-staf")
+    at = buka_app()
+    markup = "\n".join(m.value for m in at.markdown)
+    assert "Akun demo" in markup
+    assert "manajer / uji-manajer" in markup
+    assert "staf / uji-staf" in markup
+    assert "Prediksi per varian" in markup
+    assert "Saran produksi + cadangan 5%" in markup
+    assert "Keputusan tetap di manajer" in markup
+
+
 def test_prd12_login_salah_pesan_persis(db_app):
     at = buka_app()
     masuk(at, "manajer", "password-salah")
@@ -136,6 +149,25 @@ def test_ak03_staf_hanya_melihat_menu_yang_diizinkan(db_app):
         ":material/receipt_long: Data Penjualan",
         ":material/fact_check: Rekomendasi Produksi",
     ]
+
+
+def test_ui_tanpa_alur_penggunaan_dan_keterangan_akademik(db_app):
+    at_login = buka_app()
+    teks_login = "\n".join(m.value for m in at_login.markdown)
+    assert "Alur penggunaan" not in teks_login
+    assert "Pilih akun demo manajer atau staf" not in teks_login
+
+    for username, password in (
+        ("manajer", "rahasia-manajer"),
+        ("staf", "rahasia-staf"),
+    ):
+        at = buka_app()
+        masuk(at, username, password)
+        teks = "\n".join(m.value for m in at.markdown)
+        assert "Alur penggunaan" not in teks
+        assert not any(e.label == "Alur penggunaan" for e in at.expander)
+        assert "Studi kasus akademik" not in teks
+        assert "bukan produk resmi J.CO" not in teks
 
 
 def test_ak03_manajer_mendapat_semua_menu_dan_bisa_membukanya(db_app):

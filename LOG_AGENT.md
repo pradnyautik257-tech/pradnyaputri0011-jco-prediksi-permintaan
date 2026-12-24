@@ -985,3 +985,196 @@ Perintah: `.\.venv\Scripts\python.exe -m pytest -q`
 ```text
 feat: modernisasi UI/UX dashboard dengan kartu ikon dan grafik donat terbuang
 ```
+
+## 2026-12-24 — Hapus disclaimer sidebar, alur penggunaan, dan akun demo di login
+
+### Prompt
+1. "hilangkan tulisan Studi kasus akademik, bukan produk resmi J.CO yang berada dibawah tulisan smartbake ai"
+2. "buatkan alur pengguanaan aplikasinya itu yang mudah dan tidak rumit"
+3. "buatkan username dan password demo dibagian log in"
+
+### File yang diubah
+- `core/ui.py` — menghapus konstanta, CSS, dan fungsi keterangan akademik; menambah gaya expander "Alur penggunaan" di sidebar dan kartu akun demo di halaman Masuk; menambah helper `html_alur_penggunaan(peran)` untuk langkah singkat manajer/staf.
+- `app.py` — tidak lagi memanggil `tampilkan_keterangan()`; menambah expander sidebar "Alur penggunaan" yang isinya menyesuaikan peran pengguna.
+- `pages_app/masuk.py` — panel kiri menampilkan 4 langkah alur penggunaan; kartu login menampilkan username dan password akun demo manajer/staf yang dibaca dari `.env` melalui `config.DEMO_MANAGER_PASSWORD` dan `config.DEMO_STAFF_PASSWORD` (di-escape dengan `html.escape`, tidak ditulis di kode sesuai SEC-03); bila `.env` kosong tampil "Belum diatur di .env".
+- `tests/test_app.py` — menambah uji kredensial demo dari env, expander alur penggunaan sesuai peran, dan memastikan teks "Studi kasus akademik"/"bukan produk resmi J.CO" tidak tampil di aplikasi.
+- `README.md` — menambah catatan akun demo tampil di halaman Masuk dan bagian "Alur penggunaan singkat".
+- Tidak ada perubahan database, model, hak akses, atau alur backend.
+
+### Masalah dan perbaikan
+1. Password demo tidak boleh ditulis di sumber (SEC-03). Solusi: halaman Masuk membaca nilai dari `.env` saat runtime, sehingga tetap tampil di layar tanpa hardcode; jika env kosong muncul teks "Belum diatur di .env".
+2. Teks disclaimer akademik muncul di sidebar melalui `tampilkan_keterangan()`; fungsi dan konstanta dihapus dari UI, sedangkan catatan akademik di README tetap dipertahankan sebagai dokumentasi.
+3. Alur penggunaan perlu mudah dibaca untuk kedua peran; dibuat ringkas: 4 langkah untuk manajer dan 2 langkah untuk staf, tampil di halaman Masuk (desktop) dan expander sidebar yang bisa dibuka kapan saja.
+
+### Verifikasi visual
+- Desktop 1440×1000: halaman Masuk menampilkan kartu "Akun demo" (manajer/staf); sidebar setelah login tidak menampilkan teks disclaimer; expander "Alur penggunaan" terbuka dengan langkah manajer.
+- Ponsel 390×844: kartu Masuk dan akun demo tetap terbaca tanpa overflow horizontal; langkah di panel merek disembunyikan agar formulir cepat terlihat; expander tersedia setelah login.
+- Kredensial demo yang tampil berasal dari `.env` lokal.
+
+### Hasil pytest (asli)
+Perintah: `.\.venv\Scripts\python.exe -m pytest -q`
+
+```text
+........................................................................ [ 56%]
+.......................................................                  [100%]
+127 passed in 88.32s (0:01:28)
+```
+
+### Status
+- Seluruh perubahan tahap ini belum di-commit dan belum di-push.
+
+### Usulan pesan commit
+```text
+feat: tambah alur penggunaan dan akun demo di halaman masuk
+```
+
+## 2026-12-24 — Hapus alur penggunaan, tanggal grafik angka, landing satu layar
+
+### Prompt
+1. "hapus alur penggunaan"
+2. "buatkan tanggal grafiknya menjadi angka saja seperti 12/266 agar terlihat lebih rapi"
+3. "buat halaman landing sectionnya full section, gaperlu ada scroll kebawah lagi"
+
+### File yang diubah
+- `app.py` — menghapus expander sidebar "Alur penggunaan" dan impor `html_alur_penggunaan`.
+- `pages_app/masuk.py` — menghapus blok langkah alur penggunaan dari panel merek; kartu akun demo tetap dipertahankan.
+- `core/ui.py` — menghapus CSS dan helper alur penggunaan; menambahkan CSS halaman Masuk satu layar penuh (`min-height: 100dvh`, konten terpusat vertikal), memperbaiki margin `stMarkdownContainer` agar panel tidak tumpang tindih, dan menambah aturan ringkas ponsel agar akun demo serta formulir muat dalam satu layar.
+- `pages_app/dashboard.py` — format sumbu tanggal grafik tren harian dan prediksi vs realisasi dari `%d %b` menjadi `%m/%d` (contoh 12/26).
+- `pages_app/laporan.py` — format sumbu tanggal grafik performa penjualan menjadi `%m/%d` dengan jarak label 2 hari agar rapi.
+- `tests/test_app.py` — mengganti uji alur penggunaan menjadi uji bahwa teks/expander alur penggunaan tidak tampil (di halaman Masuk, manajer, dan staf) serta disclaimer akademik tetap tidak tampil.
+- `README.md` — menghapus bagian alur penggunaan singkat dan penyebutan menu alur di sidebar; catatan akun demo dari `.env` tetap ada.
+
+### Masalah dan perbaikan
+1. Contoh "12/266" ditafsirkan sebagai `12/26` (bulan/tanggal). Semua sumbu tanggal grafik memakai format angka `%m/%d`; tooltip tetap tanggal ISO angka.
+2. Tumpang tindih panel merek dan kartu Masuk di ponsel disebabkan `margin-bottom: -16px` bawaan pada wadah markdown Streamlit; dinetralkan khusus panel merek.
+3. Halaman Masuk sebelumnya belum benar-benar satu layar penuh; sekarang konten dipusatkan dalam `100dvh` dan versi ponsel dipadatkan (judul besar disembunyikan di panel merek, jarak kartu dirapatkan).
+
+### Verifikasi visual
+- Ukuran 1440×1000, 1366×768, 1280×720, 1024×768, 768×1024, 390×844, dan 360×740: `mainScrollHeight` sama dengan tinggi viewport (tanpa scroll halaman) dan tidak ada overflow horizontal; halaman Masuk terlihat satu layar penuh.
+- Sidebar setelah login tidak memiliki expander "Alur penggunaan".
+- Grafik Dashboard dan Laporan menampilkan label tanggal angka seperti `11/25`, `11/27`, ..., `12/23`.
+
+### Hasil pytest (asli)
+Perintah: `.\.venv\Scripts\python.exe -m pytest -q`
+
+```text
+........................................................................ [ 56%]
+.......................................................                  [100%]
+127 passed in 38.07s
+```
+
+### Status
+- Semua perubahan tahap ini (dan tahap sebelumnya) belum di-commit dan belum di-push.
+
+### Usulan pesan commit
+```text
+feat: hapus alur penggunaan, format tanggal grafik angka, dan landing satu layar
+```
+
+## 2026-12-24 - Landing mengikuti contoh: hijau gelap, fitur, kartu putih
+
+### Prompt
+1. "buatkan seperti ini contoh landing page nya" dengan gambar referensi panel hijau gelap, aksen kuning, tiga poin fitur, kartu login putih, tombol hijau, dan akun demo dua baris.
+
+### File yang diubah
+- `core/ui.py` - menambah blok CSS landing di akhir berkas: latar krem, panel merek hijau gelap `#103D2F` penuh satu layar dengan lingkaran dekoratif kuning-olive, judul putih, deskripsi, dan tiga poin fitur berikon SVG; kartu login putih penuh satu layar, badge hijau dengan ikon gembok, tombol hijau, input putih dengan fokus hijau, kotak akun demo baris peran + chip kredensial, catatan di bawah kotak demo. Header Streamlit dibuat transparan khusus landing. Aturan tablet 901-1100px menjaga dua panel berdampingan; aturan ponsel <=900px memakai panel merek ringkas dan kartu tetap muat satu layar.
+- `pages_app/masuk.py` - panel merek menampilkan merek J.CO SmartBake AI, judul, deskripsi, dan tiga fitur (Prediksi per varian, Saran produksi + cadangan 5%, Keputusan tetap di manajer); badge memakai ikon SVG; tombol Masuk memakai ikon login; akun demo menjadi dua baris `Manajer gerai` / `manajer / password` dan `Staf gerai` / `staf / password`, dengan password tetap dibaca dari `.env` melalui `config` dan di-escape; catatan keamanan tampil di bawah kotak demo.
+- `tests/test_app.py` - uji akun demo kini juga memastikan format chip `manajer / uji-manajer`, `staf / uji-staf`, dan ketiga judul fitur landing tampil.
+
+### Masalah dan perbaikan
+1. Kartu login awalnya hanya setinggi konten (626px), bukan penuh layar seperti referensi; penyebabnya `flex-basis` wadah Streamlit mengalahkan `height`. Solusi: aturan khusus landing memakai `flex: 0 0 auto !important` dan `height: calc(100dvh - 2rem) !important`, lalu di ponsel diubah menjadi `height: auto !important`.
+2. Header Streamlit berlatar putih menutupi 36px atas panel hijau; dibuat transparan khusus halaman Masuk.
+3. Input Streamlit versi ini memakai `stTextInputRootElement` dan `stTextInputField`, sehingga aturan lama `data-baseweb` tidak menjangkaunya dan ikon mata masih berlatar oranye; ditambah aturan khusus landing untuk latar putih, border abu-hijau, tinggi, fokus hijau, dan ikon mata netral.
+4. Kolom landing menumpuk di 1024x768 karena jarak 2rem bertabrakan dengan basis 50% aturan tablet lama; ditambah media query tablet dengan gap lebih kecil dan `flex-wrap: nowrap`. Di bawah 900px landing memakai layout ponsel ringkas agar 768x1024 tetap satu layar.
+5. Tiga poin fitur dikembalikan dari referensi; ini bukan "Alur penggunaan" sehingga tetap sesuai permintaan menghapus alur penggunaan.
+
+### Verifikasi visual
+- Ukuran 1440x1000, 1366x768, 1280x720, 1024x768, 768x1024, 390x844, dan 360x740: `mainScrollHeight` sama dengan tinggi viewport, `docScrollHeight` tidak melebihi viewport, dan tidak ada overflow horizontal.
+- Desktop: panel hijau dan kartu putih sama tinggi penuh layar; fitur berada di bawah panel hijau; kartu menampilkan badge, judul, input, tombol hijau, akun demo, dan catatan.
+- Ponsel: panel merek ringkas di atas kartu, tetap tanpa scroll dan tanpa overflow; kredensial demo dari `.env` terbaca.
+- Uji interaksi browser: login `manajer` memakai password dari `.env` berhasil masuk ke dashboard; tombol Keluar mengembalikan ke halaman Masuk.
+- Halaman lain tidak diubah paletnya; tema hijau hanya untuk landing.
+
+### Hasil pytest (asli)
+Perintah: `.\.venv\Scripts\python.exe -m pytest -q`
+
+```text
+........................................................................ [ 56%]
+.......................................................                  [100%]
+127 passed in 40.82s
+```
+
+### Status
+- Semua perubahan tahap ini (dan tahap sebelumnya) belum di-commit dan belum di-push.
+
+### Usulan pesan commit
+```text
+feat: sesuaikan landing page dengan contoh hijau gelap dan tiga fitur
+```
+
+## 2026-12-24 - Rapikan landing (akun demo tidak terpotong) dan tema hijau seluruh aplikasi
+
+### Prompt
+1. "buatkan tampilan nya lebih rapi lagi di landing pagenya karena akun demo nya itu terpotong dan sesuaikan semua warna yang didalam seperti warna yang hijau itu"
+
+### File yang diubah
+- `core/ui.py` - palet `WARNA` dan variabel CSS `:root` diubah dari oranye/cokelat ke hijau: aksen utama `#0E7C46`, hover `#0B693B`, hijau muda `#E9F4EE`, hijau gelap `#103D2F`, latar krem `#F4F2EC`, garis `#DDE6E0`, teks redup `#66756D`, grafik `#3E7A63`, sidebar `#103D2F`, menu aktif `#1B5642`, kartu sidebar `#184535`; merah bahaya tetap `#B23A2E`. Warna hardcoded cokelat/oranye di CSS (sidebar, tombol, alert sukses, shadow, hero dashboard) diganti hijau/krem; aksen kuning `#F5B82E` dipakai pada ikon merek, nama merek di sidebar, avatar sidebar, dan penanda menu aktif. Alert peringatan memakai amber `#FFF6E5`/`#D99A1E` dan error tetap merah agar maknanya tidak hilang. Ditambah CSS kompak tinggi untuk desktop/tablet (`min-width: 901px` dan `max-height: 740px`) agar akun demo dan catatan tidak terpotong di layar pendek.
+- `.streamlit/config.toml` - tema Streamlit `primaryColor="#0E7C46"`, `backgroundColor="#F4F2EC"`, `secondaryBackgroundColor="#E9F0EC"`, `textColor="#17211D"` agar komponen bawaan (fokus, tautan, tombol) hijau.
+- `pages_app/dashboard.py` dan `pages_app/laporan.py` - tidak perlu ubah logika; grafik otomatis mengikuti `WARNA` hijau.
+
+### Masalah dan perbaikan
+1. Akun demo terpotong pada viewport pendek (1093x614, 1366x657): kartu lebih tinggi dari ruang, `scrollHeight` kartu 593 sedangkan tinggi tersedia 580 sehingga baris catatan terpotong. Solusi: media query tinggi kompak merapatkan padding, jarak antarelemen, ukuran judul, input, tombol, kotak demo, dan catatan; panel memakai `height: calc(100dvh - 1.5rem)` dan `min-height: 0`.
+2. Sebagian komponen bawaan Streamlit masih memakai warna oranye dari config lama, walau CSS landing sudah hijau. Solusi: config tema diubah hijau dan seluruh variabel/warna CSS internal diselaraskan hijau.
+3. Beberapa teks/ikon sidebar dan alert memakai nilai hex/rgba cokelat-oranye hardcoded, bukan variabel. Solusi: semua nilai tersebut diganti eksplisit ke hijau/krem; warna semantik error merah dan peringatan amber dipertahankan.
+
+### Verifikasi visual
+- Landing diuji pada 1440x1000, 1366x768, 1366x657, 1280x650, 1093x614, 1024x768, 768x1024, 390x844, dan 360x740: `demoInsideCard=true`, `noteInsideCard=true`, `cardOverflow=0`, tanpa scroll vertikal/horizontal.
+- Pemeriksaan warna elemen terlihat di landing: hanya aksen kuning `#F5B82E` yang tersisa sebagai warna non-hijau; tidak ada oranye/cokelat.
+- Login `manajer` lalu membuka seluruh halaman (Dashboard, Data Produk, Data Penjualan, Prediksi Permintaan AI, Rekomendasi Produksi, Persediaan Stok, Laporan): pemindaian warna oranye/cokelat hasil 0 temuan; tombol utama terverifikasi `rgb(14, 124, 70)`; sidebar hijau gelap dan kartu putih/krem konsisten.
+
+### Hasil pytest (asli)
+Perintah: `.\.venv\Scripts\pytest.exe -q`
+
+```text
+........................................................................ [ 56%]
+.......................................................                  [100%]
+127 passed in 58.03s
+```
+
+### Status
+- Semua perubahan tahap ini (dan tahap sebelumnya) belum di-commit dan belum di-push.
+
+### Usulan pesan commit
+```text
+feat: rapikan landing pendek dan terapkan tema hijau ke seluruh aplikasi
+```
+
+## 2026-12-24 - Latar aplikasi disamakan dengan hijau muda referensi
+
+### Prompt
+1. "warna latarnya ubah menjadi seperti ini supaya warnanya nyambung" dengan gambar referensi latar hijau muda pucat, kartu putih, teks hijau gelap, dan tombol hijau.
+
+### File yang diubah
+- `core/ui.py` - warna latar `WARNA["krem"]`, `WARNA["latar"]`, variabel `--latar`, dan latar halaman Masuk diubah dari krem `#F4F2EC` menjadi hijau muda pucat `#F2F4F2`.
+- `.streamlit/config.toml` - `backgroundColor` diubah menjadi `"#F2F4F2"` agar latar komponen bawaan Streamlit ikut sama.
+
+### Verifikasi visual
+- Landing 1366x657: latar `rgb(242, 244, 242)`, kartu tetap utuh, akun demo dan catatan tidak terpotong.
+- Dashboard setelah login: latar `rgb(242, 244, 242)`, sidebar tetap `rgb(16, 61, 47)`, kartu putih dan tombol hijau; tampilan menyatu dengan referensi.
+
+### Hasil pytest (asli)
+Perintah: `.\.venv\Scripts\pytest.exe -q`
+
+```text
+........................................................................ [ 56%]
+.......................................................                  [100%]
+127 passed in 39.61s
+```
+
+### Status
+- Semua perubahan tahap ini (dan tahap sebelumnya) belum di-commit dan belum di-push.
+
+### Usulan pesan commit
+```text
+style: ubah latar aplikasi menjadi hijau muda agar menyatu dengan tema
+```

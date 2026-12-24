@@ -73,6 +73,8 @@ def _laporan_penjualan(rows, mulai, selesai) -> None:
                     labelOverlap=False,
                     labelColor=WARNA["espresso"],
                     titleColor=WARNA["cokelat"],
+                    format="%m/%d",
+                    tickCount={"interval": "day", "step": 2},
                 ),
             ),
             y=alt.Y(

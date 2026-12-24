@@ -11,51 +11,50 @@ import streamlit as st
 BASE_DIR = Path(__file__).resolve().parent.parent
 LOGO_PATH = BASE_DIR / "assets" / "logo_jco.png"
 
-KETERANGAN_AKADEMIK = "Studi kasus akademik, bukan produk resmi J.CO"
-
-# Palet tema tunggal: oranye, cokelat, dan putih.
+# Palet tema tunggal: hijau gelap, hijau aksen, dan latar hijau muda.
+# Nama kunci lama dipertahankan agar grafik dan halaman tetap kompatibel.
 WARNA = {
-    "oranye": "#F28C28",
-    "oranye_gelap": "#D97416",
-    "oranye_muda": "#FDE7CF",
-    "cokelat": "#2F1A10",
-    "cokelat_tua": "#3E2317",
-    "cokelat_grafik": "#6B3E26",
-    "cokelat_muda": "#EADBCF",
-    "espresso": "#2F1A10",
-    "krem": "#FFF8F1",
-    "latar": "#FFF8F1",
-    "emas": "#F28C28",
-    "teks_redup": "#7A6254",
-    "garis": "#F1E2D3",
+    "oranye": "#0E7C46",
+    "oranye_gelap": "#0B693B",
+    "oranye_muda": "#E9F4EE",
+    "cokelat": "#103D2F",
+    "cokelat_tua": "#103D2F",
+    "cokelat_grafik": "#3E7A63",
+    "cokelat_muda": "#DDEDE4",
+    "espresso": "#17211D",
+    "krem": "#F2F4F2",
+    "latar": "#F2F4F2",
+    "emas": "#F5B82E",
+    "teks_redup": "#66756D",
+    "garis": "#DDE6E0",
     "kartu": "#FFFFFF",
-    "sidebar": "#3E2317",
-    "sidebar_aktif": "#5A3626",
-    "sidebar_kartu": "#4C2C1D",
-    "bahaya": "#C0392B",
+    "sidebar": "#103D2F",
+    "sidebar_aktif": "#1B5642",
+    "sidebar_kartu": "#184535",
+    "bahaya": "#B23A2E",
 }
 
 CSS = """
 :root {
-    --oranye: #F28C28;
-    --oranye-gelap: #D97416;
-    --oranye-muda: #FDE7CF;
-    --cokelat: #2F1A10;
-    --cokelat-tua: #3E2317;
-    --cokelat-grafik: #6B3E26;
-    --cokelat-muda: #EADBCF;
-    --espresso: #2F1A10;
-    --latar: #FFF8F1;
+    --oranye: #0E7C46;
+    --oranye-gelap: #0B693B;
+    --oranye-muda: #E9F4EE;
+    --cokelat: #103D2F;
+    --cokelat-tua: #103D2F;
+    --cokelat-grafik: #3E7A63;
+    --cokelat-muda: #DDEDE4;
+    --espresso: #17211D;
+    --latar: #F2F4F2;
     --kartu: #FFFFFF;
-    --garis: #F1E2D3;
-    --teks-redup: #7A6254;
-    --sidebar: #3E2317;
-    --sidebar-aktif: #5A3626;
-    --sidebar-kartu: #4C2C1D;
-    --sukses: #D97416;
-    --bahaya: #C0392B;
+    --garis: #DDE6E0;
+    --teks-redup: #66756D;
+    --sidebar: #103D2F;
+    --sidebar-aktif: #1B5642;
+    --sidebar-kartu: #184535;
+    --sukses: #0E7C46;
+    --bahaya: #B23A2E;
     --radius: 12px;
-    --bayangan: 0 2px 12px rgba(62, 35, 23, 0.06);
+    --bayangan: 0 2px 12px rgba(16, 61, 47, 0.06);
     --font: "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
 }
 
@@ -110,7 +109,7 @@ html, body, .stApp, .stApp input, .stApp textarea {
 
 [data-testid="stMain"] h2 {
     padding-bottom: 0.3rem;
-    border-bottom: 2px solid rgba(242, 140, 40, 0.28);
+    border-bottom: 2px solid rgba(14, 124, 70, 0.28);
 }
 
 [data-testid="stMarkdownContainer"] p {
@@ -178,22 +177,14 @@ html, body, .stApp, .stApp input, .stApp textarea {
     line-height: 1.2;
 }
 
-[data-testid="stSidebar"] .keterangan-akademik {
-    color: #E8DDD3 !important;
-    font-size: 0.69rem;
-    line-height: 1.38;
-    margin: 0.25rem 0 0;
-    opacity: 0.9;
-}
-
 .sidebar-sub {
-    color: #C9B8AC;
+    color: #C8D5CE;
     font-size: 0.72rem;
     margin-top: 0.15rem;
 }
 
 .sidebar-user-label {
-    color: #C9B8AC;
+    color: #C8D5CE;
     font-size: 0.68rem;
     font-weight: 700;
     letter-spacing: 0.13em;
@@ -236,18 +227,18 @@ html, body, .stApp, .stApp input, .stApp textarea {
 }
 
 .sidebar-user-peran {
-    color: #C9B8AC;
+    color: #C8D5CE;
     font-size: 0.73rem;
     line-height: 1.3;
 }
 
 [data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {
-    color: #E8DDD3 !important;
+    color: #DCE7E1 !important;
     opacity: 0.9;
 }
 
 [data-testid="stSidebar"] [data-testid="stWidgetLabel"] p {
-    color: #D8C9BD !important;
+    color: #B8C8C0 !important;
     font-size: 0.68rem;
     font-weight: 650;
     letter-spacing: 0.12em;
@@ -272,31 +263,31 @@ html, body, .stApp, .stApp input, .stApp textarea {
 }
 
 [data-testid="stSidebar"] [data-testid="stRadioOption"] p {
-    color: #F5EFE9 !important;
+    color: #F3F7F4 !important;
     font-weight: 500;
     font-size: 0.92rem;
 }
 
 /* Ikon garis menu; ikon menu aktif mengikuti aksen oranye tema. */
 [data-testid="stSidebar"] [data-testid="stRadioOption"] [role="img"] {
-    color: #D8C9BD;
+    color: #B8C8C0;
     font-size: 1.22rem;
     margin-right: 0.55rem;
     vertical-align: -0.22rem;
 }
 
 [data-testid="stSidebar"] [data-testid="stRadioOption"]:has(input:checked) [role="img"] {
-    color: var(--oranye) !important;
+    color: #F5B82E !important;
 }
 
 [data-testid="stSidebar"] [data-testid="stRadioOption"]:hover {
     background: rgba(255, 255, 255, 0.07);
 }
 
-/* Menu aktif: latar oranye transparan, garis kiri oranye, teks tebal. */
+/* Menu aktif: latar hijau, garis kiri dan ikon kuning, teks tebal. */
 [data-testid="stSidebar"] [data-testid="stRadioOption"]:has(input:checked) {
-    background: rgba(242, 140, 40, 0.18);
-    border-left-color: var(--oranye);
+    background: var(--sidebar-aktif);
+    border-left-color: #F5B82E;
 }
 
 [data-testid="stSidebar"] [data-testid="stRadioOption"]:has(input:checked) p {
@@ -307,19 +298,19 @@ html, body, .stApp, .stApp input, .stApp textarea {
 [data-testid="stSidebar"] [data-testid="stButton"] button {
     width: 100%;
     background: transparent !important;
-    color: #F5EFE9 !important;
+    color: #F3F7F4 !important;
     border: 1px solid rgba(255, 255, 255, 0.25) !important;
     border-radius: 10px !important;
     font-weight: 600;
 }
 
 [data-testid="stSidebar"] [data-testid="stButton"] button p {
-    color: #F5EFE9 !important;
+    color: #F3F7F4 !important;
 }
 
 [data-testid="stSidebar"] [data-testid="stButton"] button:hover {
-    background: rgba(242, 140, 40, 0.18) !important;
-    border-color: var(--oranye) !important;
+    background: rgba(14, 124, 70, 0.28) !important;
+    border-color: #F5B82E !important;
     color: #FFFFFF !important;
 }
 
@@ -334,16 +325,36 @@ html, body, .stApp, .stApp input, .stApp textarea {
 }
 
 /* ---------- Halaman Masuk: panel merek + kartu formulir ---------- */
+/* Landing/Masuk menjadi satu layar penuh tanpa perlu gulir ke bawah. */
+[data-testid="stMainBlockContainer"]:has(.login-brand) {
+    box-sizing: border-box;
+    min-height: 100dvh;
+    padding-top: 1.25rem;
+    padding-bottom: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+[data-testid="stMainBlockContainer"]:has(.login-brand) > [data-testid="stVerticalBlock"] {
+    flex: 1 1 auto;
+    justify-content: center;
+}
+
+[data-testid="stMarkdownContainer"]:has(.login-brand) {
+    margin-bottom: 0 !important;
+}
+
 .login-brand {
     background: var(--sidebar);
     color: #FFFFFF;
     border-radius: 22px;
     padding: 2.2rem 2.2rem 1.9rem;
-    min-height: 610px;
+    min-height: 625px;
     display: flex;
     flex-direction: column;
     justify-content: center;
-    box-shadow: 0 16px 40px rgba(42, 27, 20, 0.16);
+    box-shadow: 0 16px 40px rgba(16, 61, 47, 0.16);
 }
 
 .login-brand-atas {
@@ -378,7 +389,7 @@ html, body, .stApp, .stApp input, .stApp textarea {
 }
 
 .login-brand-sub {
-    color: #C9B8AC;
+    color: #C8D5CE;
     font-size: 0.72rem;
 }
 
@@ -394,48 +405,11 @@ html, body, .stApp, .stApp input, .stApp textarea {
 }
 
 .login-deskripsi {
-    color: #E8DDD3 !important;
+    color: #DCE7E1 !important;
     font-size: 0.98rem;
     line-height: 1.55;
     max-width: 34rem;
-    margin-bottom: 1.8rem;
-}
-
-.login-fitur {
-    display: flex;
-    flex-direction: column;
-    gap: 0.9rem;
-}
-
-.login-fitur-item {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.65rem;
-}
-
-.login-fitur-ikon {
-    width: 2rem;
-    height: 2rem;
-    border-radius: 8px;
-    background: rgba(242, 140, 40, 0.18);
-    color: var(--oranye);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.9rem;
-    flex: 0 0 auto;
-}
-
-.login-fitur-item b {
-    color: #FFFFFF;
-    font-size: 0.86rem;
-}
-
-.login-fitur-item p {
-    color: #C9B8AC !important;
-    font-size: 0.76rem;
-    line-height: 1.4;
-    margin: 0.1rem 0 0;
+    margin-bottom: 1.25rem;
 }
 
 .st-key-kartu_masuk {
@@ -445,14 +419,14 @@ html, body, .stApp, .stApp input, .stApp textarea {
     background: var(--kartu);
     border: 1px solid var(--garis);
     border-radius: 22px;
-    box-shadow: 0 16px 40px rgba(42, 27, 20, 0.08);
+    box-shadow: 0 16px 40px rgba(16, 61, 47, 0.08);
 }
 
 .login-badge {
     display: inline-block;
     background: var(--oranye-muda);
     color: var(--cokelat);
-    border: 1px solid #F3D4BC;
+    border: 1px solid #D6E9DD;
     border-radius: 999px;
     padding: 0.25rem 0.7rem;
     font-size: 0.72rem;
@@ -494,6 +468,80 @@ html, body, .stApp, .stApp input, .stApp textarea {
     border-radius: 4px;
 }
 
+/* Akun demo di halaman Masuk; nilai password berasal dari .env. */
+.login-demo {
+    margin-top: 1.1rem;
+    padding: 0.85rem 0.9rem;
+    background: var(--latar);
+    border: 1px solid var(--garis);
+    border-radius: 12px;
+}
+
+.login-demo-judul {
+    color: var(--cokelat);
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    margin-bottom: 0.55rem;
+}
+
+.login-demo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 0.55rem;
+}
+
+.login-demo-item {
+    background: var(--kartu);
+    border: 1px solid var(--garis);
+    border-radius: 9px;
+    padding: 0.55rem 0.6rem;
+}
+
+.login-demo-peran {
+    color: var(--cokelat);
+    font-size: 0.78rem;
+    font-weight: 750;
+    margin-bottom: 0.3rem;
+}
+
+.login-demo-peran span {
+    color: var(--teks-redup);
+    font-size: 0.68rem;
+    font-weight: 500;
+}
+
+.login-demo-baris {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+    padding: 0.14rem 0;
+}
+
+.login-demo-baris span {
+    color: var(--teks-redup);
+    font-size: 0.69rem;
+    flex: 0 0 auto;
+}
+
+.login-demo-baris code {
+    color: var(--cokelat);
+    background: var(--oranye-muda);
+    border-radius: 5px;
+    padding: 0.08rem 0.34rem;
+    font-size: 0.72rem;
+    overflow-wrap: anywhere;
+    text-align: right;
+}
+
+.st-key-kartu_masuk .login-demo .login-catatan {
+    margin-top: 0.7rem;
+    padding-top: 0.6rem;
+    font-size: 0.7rem;
+}
+
 .halaman-sub {
     color: var(--teks-redup) !important;
     font-size: 1rem;
@@ -533,7 +581,7 @@ html, body, .stApp, .stApp input, .stApp textarea {
     border: 1px solid var(--garis) !important;
     border-radius: 16px !important;
     padding: 1.1rem 1.15rem 0.75rem;
-    box-shadow: 0 5px 18px rgba(42, 27, 20, 0.045);
+    box-shadow: 0 5px 18px rgba(16, 61, 47, 0.045);
     height: 100%;
 }
 
@@ -563,7 +611,7 @@ html, body, .stApp, .stApp input, .stApp textarea {
     justify-content: space-between;
     align-items: center;
     gap: 0.9rem;
-    background: linear-gradient(120deg, #FFF7F0 0%, #FFFFFF 60%);
+    background: linear-gradient(120deg, #EEF6F1 0%, #FFFFFF 60%);
     border: 1px solid var(--garis);
     border-left: 4px solid var(--oranye);
     border-radius: var(--radius);
@@ -628,7 +676,7 @@ html, body, .stApp, .stApp input, .stApp textarea {
     border: 1px solid var(--oranye) !important;
     border-radius: 9px !important;
     font-weight: 700 !important;
-    box-shadow: 0 3px 10px rgba(242, 140, 40, 0.25);
+    box-shadow: 0 3px 10px rgba(14, 124, 70, 0.25);
 }
 
 [data-testid="stBaseButton-primary"] p {
@@ -677,7 +725,7 @@ html, body, .stApp, .stApp input, .stApp textarea {
 }
 
 [data-testid="stSidebar"] [data-testid="stButton"] button p {
-    color: #F5EFE9 !important;
+    color: #F3F7F4 !important;
 }
 
 [data-testid="stSidebar"] [data-testid="stButton"] button:hover p {
@@ -712,7 +760,7 @@ html, body, .stApp, .stApp input, .stApp textarea {
 [data-testid="stDateInputField"]:focus-within,
 [data-testid="stSelectbox"] > div:last-child > div:focus-within {
     border-color: var(--oranye) !important;
-    box-shadow: 0 0 0 2px rgba(242, 140, 40, 0.18) !important;
+    box-shadow: 0 0 0 2px rgba(14, 124, 70, 0.18) !important;
 }
 
 [data-baseweb="input"],
@@ -729,7 +777,7 @@ html, body, .stApp, .stApp input, .stApp textarea {
 [data-baseweb="textarea"]:focus-within,
 [data-baseweb="select"] > div:focus-within {
     border-color: var(--oranye) !important;
-    box-shadow: 0 0 0 2px rgba(242, 140, 40, 0.18) !important;
+    box-shadow: 0 0 0 2px rgba(14, 124, 70, 0.18) !important;
 }
 
 [data-testid="stWidgetLabel"] p {
@@ -743,7 +791,7 @@ html, body, .stApp, .stApp input, .stApp textarea {
     border-radius: 10px;
     margin-bottom: 0.5rem;
     overflow: hidden;
-    box-shadow: 0 1px 4px rgba(42, 27, 20, 0.03);
+    box-shadow: 0 1px 4px rgba(16, 61, 47, 0.03);
 }
 
 [data-testid="stExpander"] summary {
@@ -773,7 +821,7 @@ html, body, .stApp, .stApp input, .stApp textarea {
     border-radius: 16px;
     padding: 1rem 1.1rem;
     min-height: 112px;
-    box-shadow: 0 5px 18px rgba(42, 27, 20, 0.045);
+    box-shadow: 0 5px 18px rgba(16, 61, 47, 0.045);
 }
 
 /* Kartu dengan baris keterangan (Dashboard) sedikit lebih tinggi. */
@@ -835,7 +883,7 @@ html, body, .stApp, .stApp input, .stApp textarea {
 }
 .st-key-kartu_metrik_kejadian_stok_habis [data-testid="stMetric"]::after {
     content: "warning";
-    background: #FBEAE7;
+    background: #FBEDEA;
     color: var(--bahaya);
 }
 
@@ -884,7 +932,7 @@ html, body, .stApp, .stApp input, .stApp textarea {
     border: 1px solid var(--garis);
     border-radius: 10px;
     overflow: hidden;
-    box-shadow: 0 1px 5px rgba(42, 27, 20, 0.04);
+    box-shadow: 0 1px 5px rgba(16, 61, 47, 0.04);
 }
 
 [data-testid="stVegaLiteChart"] {
@@ -909,21 +957,21 @@ html, body, .stApp, .stApp input, .stApp textarea {
 }
 
 [data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]) {
-    background: #FFF1E0 !important;
-    border-left: 4px solid var(--cokelat-grafik) !important;
+    background: #E9F4EE !important;
+    border-left: 4px solid var(--oranye) !important;
     color: var(--espresso) !important;
 }
 
 [data-testid="stAlertContainer"]:has([data-testid="stAlertContentWarning"]) {
-    background: #FFF1E0 !important;
-    border-left: 4px solid var(--oranye-gelap) !important;
+    background: #FFF6E5 !important;
+    border-left: 4px solid #D99A1E !important;
     color: var(--espresso) !important;
 }
 
 [data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]) {
     background: #FBEDEA !important;
     border-left: 4px solid var(--bahaya) !important;
-    color: #5C261B !important;
+    color: #6B241C !important;
 }
 
 [data-testid="stAlertContentInfo"],
@@ -945,13 +993,13 @@ html, body, .stApp, .stApp input, .stApp textarea {
 }
 
 [data-testid="stAlertContainer"]:has([data-testid="stAlertContentWarning"]) svg {
-    color: var(--bahaya) !important;
-    fill: var(--bahaya) !important;
+    color: #B7791F !important;
+    fill: #B7791F !important;
 }
 
 [data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]) p,
 [data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]) svg {
-    color: #5C261B !important;
+    color: #6B241C !important;
     fill: var(--bahaya) !important;
 }
 
@@ -973,10 +1021,6 @@ html, body, .stApp, .stApp input, .stApp textarea {
         font-size: 0.9rem;
         margin-bottom: 1.15rem;
     }
-
-    .login-fitur { gap: 0.65rem; }
-    .login-fitur-ikon { width: 1.75rem; height: 1.75rem; }
-    .login-fitur-item p { font-size: 0.72rem; }
 
     .st-key-kartu_masuk {
         margin-top: 0;
@@ -1090,6 +1134,16 @@ html, body, .stApp, .stApp input, .stApp textarea {
 
 /* Ponsel/tablet kecil: panel merek dan kartu masuk ditumpuk penuh. */
 @media (max-width: 760px) {
+    [data-testid="stMainBlockContainer"]:has(.login-brand) {
+        min-height: 100dvh;
+        padding: 3.4rem 0.85rem 0.75rem;
+        justify-content: center;
+    }
+
+    [data-testid="stHorizontalBlock"]:has(.login-brand) {
+        gap: 0.5rem !important;
+    }
+
     [data-testid="stHorizontalBlock"]:has(.login-brand) [data-testid="stColumn"] {
         flex: 1 1 100% !important;
         min-width: 100% !important;
@@ -1098,39 +1152,119 @@ html, body, .stApp, .stApp input, .stApp textarea {
 
     .login-brand {
         min-height: auto;
-        padding: 1.4rem 1.35rem;
+        padding: 0.85rem 1rem;
+        border-radius: 16px;
     }
 
     .login-brand-atas {
-        margin-bottom: 1rem;
-    }
-
-    [data-testid="stMain"] .login-headline {
-        font-size: 1.75rem !important;
-        margin-bottom: 0.55rem;
-    }
-
-    .login-deskripsi {
         margin-bottom: 0;
     }
 
-    .login-fitur {
+    .login-brand-ikon {
+        width: 2rem;
+        height: 2rem;
+        font-size: 1.05rem;
+    }
+
+    .login-brand-nama {
+        font-size: 1rem;
+    }
+
+    .login-brand-sub {
+        font-size: 0.66rem;
+    }
+
+    .login-brand .login-headline,
+    .login-brand .login-deskripsi {
         display: none;
+    }
+
+    .st-key-kartu_masuk {
+        max-width: 100%;
+        margin: 0 auto;
+        padding: 1rem 0.95rem 0.85rem;
+        border-radius: 18px;
+        gap: 0.55rem !important;
+    }
+
+    .st-key-kartu_masuk .login-badge {
+        margin-bottom: 0.35rem;
+        padding: 0.18rem 0.6rem;
+        font-size: 0.68rem;
+    }
+
+    .st-key-kartu_masuk .login-judul {
+        font-size: 1.55rem !important;
+        margin-bottom: 0.25rem;
+    }
+
+    .st-key-kartu_masuk .login-sub {
+        font-size: 0.82rem;
+        line-height: 1.4;
+        margin-bottom: 0.35rem;
+    }
+
+    .login-demo {
+        margin-top: 0.65rem;
+        padding: 0.6rem 0.65rem;
+    }
+
+    .login-demo-judul {
+        font-size: 0.68rem;
+        margin-bottom: 0.35rem;
+    }
+
+    .login-demo-grid {
+        grid-template-columns: 1fr;
+        gap: 0.35rem;
+    }
+
+    .login-demo-item {
+        padding: 0.4rem 0.5rem;
+    }
+
+    .login-demo-peran {
+        font-size: 0.72rem;
+        margin-bottom: 0.15rem;
+    }
+
+    .login-demo-peran span {
+        font-size: 0.62rem;
+    }
+
+    .login-demo-baris {
+        padding: 0.06rem 0;
+    }
+
+    .login-demo-baris span {
+        font-size: 0.64rem;
+    }
+
+    .login-demo-baris code {
+        font-size: 0.66rem;
+        padding: 0.04rem 0.28rem;
+    }
+
+    .st-key-kartu_masuk .login-demo .login-catatan {
+        margin-top: 0.4rem;
+        padding-top: 0.35rem;
+        font-size: 0.64rem;
+        line-height: 1.35;
     }
 }
 
-/* ---------- Palet oranye #F28C28, cokelat, putih krem ---------- */
+/* ---------- Palet hijau: hijau gelap, hijau aksen, kuning, putih krem ---------- */
 .nama-merek span {
-    color: var(--oranye) !important;
+    color: #F5B82E !important;
 }
 
 [data-testid="stSidebar"] [data-testid="stRadioOption"]:has(input:checked) {
     background: var(--sidebar-aktif);
-    border-left-color: var(--oranye);
+    border-left-color: #F5B82E;
 }
 
 [data-testid="stSidebar"] [data-testid="stRadioOption"]:has(input:checked) p {
-    color: #FFF8F1 !important;
+    color: #FFFFFF !important;
 }
 
 [data-testid="stSidebar"] .sidebar-user {
@@ -1145,38 +1279,38 @@ html, body, .stApp, .stApp input, .stApp textarea {
 
 [data-testid="stSidebar"] [data-testid="stButton"] button:hover {
     background: var(--sidebar-aktif) !important;
-    border-color: var(--oranye) !important;
+    border-color: #F5B82E !important;
 }
 
 .sidebar-avatar,
 .dashboard-profil .avatar {
-    background: var(--oranye);
-    color: var(--cokelat-tua) !important;
+    background: #F5B82E;
+    color: #103D2F !important;
 }
 
 [data-testid="stBaseButton-primary"] {
     background: var(--oranye) !important;
     border-color: var(--oranye) !important;
-    color: var(--cokelat-tua) !important;
-    box-shadow: 0 3px 10px rgba(242, 140, 40, 0.25);
+    color: #FFFFFF !important;
+    box-shadow: 0 3px 10px rgba(14, 124, 70, 0.25);
 }
 
 [data-testid="stBaseButton-primary"] p {
-    color: var(--cokelat-tua) !important;
+    color: #FFFFFF !important;
 }
 
 [data-testid="stBaseButton-primary"]:hover {
     background: var(--oranye-gelap) !important;
     border-color: var(--oranye-gelap) !important;
-    color: var(--cokelat-tua) !important;
+    color: #FFFFFF !important;
 }
 
 [data-testid="stBaseButton-primary"]:hover p {
-    color: var(--cokelat-tua) !important;
+    color: #FFFFFF !important;
 }
 
 [data-testid="stAlertContentSuccess"] {
-    background: #FFF1E0 !important;
+    background: #E9F4EE !important;
     border-left: 4px solid var(--oranye);
 }
 
@@ -1185,19 +1319,667 @@ html, body, .stApp, .stApp input, .stApp textarea {
 }
 
 [data-testid="stAlertContentSuccess"] svg {
-    fill: var(--cokelat-grafik) !important;
-    color: var(--cokelat-grafik) !important;
+    fill: var(--oranye) !important;
+    color: var(--oranye) !important;
 }
 
-.login-badge {
-    background: var(--oranye-muda);
-    border-color: var(--garis);
-    color: var(--cokelat-tua);
+/* ---------- Landing page: hijau gelap, aksen kuning, kartu putih ---------- */
+.stApp:has(.login-brand) {
+    background: #F2F4F2;
+    accent-color: #0E7C46;
+    caret-color: #0E7C46;
 }
 
-.login-fitur-ikon {
-    background: var(--oranye-muda);
-    color: var(--cokelat-grafik);
+.stApp:has(.login-brand) [data-testid="stHeader"] {
+    background: transparent !important;
+}
+
+[data-testid="stMainBlockContainer"]:has(.login-brand) {
+    box-sizing: border-box;
+    max-width: 1440px;
+    height: 100dvh;
+    min-height: 100dvh;
+    padding: 1rem 2.5rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+[data-testid="stMainBlockContainer"]:has(.login-brand) > [data-testid="stVerticalBlock"] {
+    flex: 1 1 auto;
+    justify-content: center;
+}
+
+.stApp:has(.login-brand) [data-testid="stHorizontalBlock"]:has(.login-brand) {
+    gap: 2rem !important;
+    align-items: stretch !important;
+}
+
+.stApp:has(.login-brand) .login-brand {
+    position: relative;
+    overflow: hidden;
+    box-sizing: border-box;
+    height: calc(100dvh - 2rem);
+    min-height: 560px;
+    background: #103D2F;
+    color: #FFFFFF;
+    border-radius: 24px;
+    padding: clamp(1.8rem, 3.4vh, 2.6rem) clamp(1.8rem, 2.8vw, 2.8rem) clamp(2.4rem, 13vh, 8.5rem);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    box-shadow: 0 18px 48px rgba(10, 42, 30, 0.18);
+}
+
+.stApp:has(.login-brand) .login-brand-dekor {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.stApp:has(.login-brand) .login-brand-dekor-atas {
+    width: clamp(260px, 34vw, 470px);
+    aspect-ratio: 1;
+    top: clamp(-230px, -18vh, -130px);
+    right: clamp(-140px, -8vw, -80px);
+    border: clamp(38px, 4.4vw, 64px) solid rgba(202, 190, 86, 0.11);
+    box-shadow: 0 0 0 clamp(16px, 2vw, 28px) rgba(255, 255, 255, 0.028);
+}
+
+.stApp:has(.login-brand) .login-brand-dekor-bawah {
+    width: clamp(180px, 22vw, 280px);
+    aspect-ratio: 1;
+    bottom: clamp(-190px, -13vh, -120px);
+    left: clamp(-130px, -7vw, -70px);
+    border: clamp(26px, 3vw, 42px) solid rgba(255, 255, 255, 0.035);
+    box-shadow: 0 0 0 18px rgba(255, 255, 255, 0.015);
+}
+
+.stApp:has(.login-brand) .login-brand > *:not(.login-brand-dekor) {
+    position: relative;
+    z-index: 1;
+}
+
+.stApp:has(.login-brand) .login-brand-atas {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    margin-bottom: clamp(2.2rem, 12vh, 7rem);
+}
+
+.stApp:has(.login-brand) .login-brand-ikon {
+    position: relative;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    border: 4px solid #F5B82E;
+    color: #F5B82E;
+    flex: 0 0 auto;
+}
+
+.stApp:has(.login-brand) .login-brand-ikon::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 50%;
+    background: #F5B82E;
+    transform: translate(-50%, -50%);
+}
+
+.stApp:has(.login-brand) .login-brand-nama {
+    color: #FFFFFF;
+    font-size: clamp(1.1rem, 1.5vw, 1.3rem);
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+}
+
+.stApp:has(.login-brand) .login-brand-nama span {
+    color: #F5B82E;
+}
+
+.stApp:has(.login-brand) [data-testid="stMain"] .login-headline {
+    color: #FFFFFF !important;
+    font-size: clamp(2.25rem, 3.35vw, 3.25rem) !important;
+    line-height: 1.08 !important;
+    font-weight: 850 !important;
+    letter-spacing: -0.03em;
+    padding: 0 !important;
+    border: none !important;
+    margin: 0 0 clamp(1rem, 2.4vh, 1.6rem);
+}
+
+.stApp:has(.login-brand) .login-deskripsi {
+    color: #C8D5CE !important;
+    font-size: clamp(0.95rem, 1.1vw, 1.05rem);
+    line-height: 1.62;
+    max-width: 32rem;
+    margin: 0;
+}
+
+.stApp:has(.login-brand) .login-fitur {
+    margin-top: auto;
+    padding-top: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(0.7rem, 1.6vh, 1.05rem);
+}
+
+.stApp:has(.login-brand) .login-fitur-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.85rem;
+}
+
+.stApp:has(.login-brand) .login-fitur-ikon {
+    width: 2.45rem;
+    height: 2.45rem;
+    border-radius: 10px;
+    background: rgba(242, 184, 46, 0.10);
+    border: 1px solid rgba(242, 184, 46, 0.12);
+    color: #F2B82E;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+}
+
+.stApp:has(.login-brand) .login-fitur-ikon svg {
+    width: 1.15rem;
+    height: 1.15rem;
+}
+
+.stApp:has(.login-brand) .login-fitur-item b {
+    display: block;
+    color: #FFFFFF;
+    font-size: 0.9rem;
+    line-height: 1.3;
+    font-weight: 700;
+}
+
+.stApp:has(.login-brand) .login-fitur-item p {
+    color: #B8C8C0 !important;
+    font-size: 0.78rem;
+    line-height: 1.5;
+    margin: 0.15rem 0 0;
+}
+
+.stApp:has(.login-brand) .st-key-kartu_masuk {
+    box-sizing: border-box;
+    flex: 0 0 auto !important;
+    height: calc(100dvh - 2rem) !important;
+    min-height: 560px;
+    max-width: 100%;
+    margin: 0;
+    padding: clamp(2rem, 4.8vh, 3rem) clamp(1.9rem, 2.9vw, 2.9rem) clamp(1.8rem, 4vh, 2.5rem);
+    background: #FFFFFF;
+    border: 1px solid #E2E7E3 !important;
+    border-radius: 24px;
+    box-shadow: 0 18px 48px rgba(15, 48, 36, 0.08);
+    gap: clamp(0.8rem, 2.2vh, 1.35rem) !important;
+    justify-content: flex-start;
+}
+
+.stApp:has(.login-brand) .st-key-kartu_masuk [data-testid="stMarkdownContainer"] {
+    margin-bottom: 0 !important;
+}
+
+.stApp:has(.login-brand) .login-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    width: fit-content;
+    background: #E9F4EE;
+    color: #0E7C46;
+    border: 1px solid #D6E9DD;
+    border-radius: 999px;
+    padding: 0.34rem 0.8rem;
+    font-size: 0.76rem;
+    font-weight: 750;
+    line-height: 1.2;
+    margin: 0;
+}
+
+.stApp:has(.login-brand) .login-badge svg {
+    width: 0.85rem;
+    height: 0.85rem;
+    flex: 0 0 auto;
+}
+
+.stApp:has(.login-brand) .st-key-kartu_masuk .login-judul {
+    color: #17211D !important;
+    font-size: clamp(1.8rem, 2.8vw, 2.6rem) !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.03em;
+    line-height: 1.14;
+    margin: 0.15rem 0 0.45rem;
+    border: none !important;
+    padding: 0 !important;
+}
+
+.stApp:has(.login-brand) .st-key-kartu_masuk .login-sub {
+    color: #6E7772 !important;
+    font-size: 0.97rem;
+    line-height: 1.5;
+    margin: 0;
+}
+
+.stApp:has(.login-brand) .st-key-kartu_masuk [data-testid="stWidgetLabel"] p {
+    color: #18231F !important;
+    font-size: 0.88rem;
+    font-weight: 650;
+}
+
+.stApp:has(.login-brand) .st-key-kartu_masuk [data-testid="stTextInputRootElement"] {
+    background: #FFFFFF !important;
+    border: 1px solid #DDE4E0 !important;
+    border-radius: 10px !important;
+    min-height: clamp(46px, 5.8vh, 58px);
+    box-shadow: none !important;
+    overflow: hidden;
+}
+
+.stApp:has(.login-brand) .st-key-kartu_masuk [data-testid="stTextInputRootElement"]:focus-within {
+    border-color: #0E7C46 !important;
+    box-shadow: 0 0 0 3px rgba(14, 124, 70, 0.12) !important;
+}
+
+.stApp:has(.login-brand) .st-key-kartu_masuk [data-testid="stTextInputField"] {
+    background: #FFFFFF !important;
+    color: #18231F !important;
+    border: none !important;
+    border-radius: 0 !important;
+    font-size: 0.95rem;
+    height: 100% !important;
+    min-height: clamp(44px, 5.6vh, 56px);
+    padding: 0.55rem 0.85rem !important;
+    box-shadow: none !important;
+}
+
+.stApp:has(.login-brand) .st-key-kartu_masuk [data-testid="stTextInputField"]::placeholder {
+    color: #9AA6A0 !important;
+}
+
+.stApp:has(.login-brand) .st-key-kartu_masuk [data-testid="stTextInputRootElement"] button {
+    background: transparent !important;
+    border: none !important;
+    color: #64706A !important;
+    padding: 0 0.85rem !important;
+    height: auto !important;
+}
+
+.stApp:has(.login-brand) .st-key-kartu_masuk [data-testid="stTextInputRootElement"] [data-testid="stIconMaterial"] {
+    color: #64706A !important;
+}
+
+.stApp:has(.login-brand) .st-key-kartu_masuk [data-testid="stBaseButton-primary"] {
+    background: #0E7C46 !important;
+    border: 1px solid #0E7C46 !important;
+    border-radius: 10px !important;
+    color: #FFFFFF !important;
+    min-height: clamp(46px, 5.8vh, 58px);
+    font-weight: 750;
+    box-shadow: 0 8px 18px rgba(14, 124, 70, 0.18);
+    margin-top: 0.15rem;
+}
+
+.stApp:has(.login-brand) .st-key-kartu_masuk [data-testid="stBaseButton-primary"] p,
+.stApp:has(.login-brand) .st-key-kartu_masuk [data-testid="stBaseButton-primary"] span,
+.stApp:has(.login-brand) .st-key-kartu_masuk [data-testid="stBaseButton-primary"] [role="img"] {
+    color: #FFFFFF !important;
+    font-weight: 750;
+    font-size: 0.98rem;
+}
+
+.stApp:has(.login-brand) .st-key-kartu_masuk [data-testid="stBaseButton-primary"]:hover {
+    background: #0B693B !important;
+    border-color: #0B693B !important;
+}
+
+.stApp:has(.login-brand) .login-demo {
+    margin-top: clamp(0.35rem, 1.4vh, 0.8rem);
+    padding: clamp(0.8rem, 2.2vh, 1.25rem) clamp(0.9rem, 1.5vw, 1.2rem);
+    background: #F6F8F6;
+    border: 1px solid #E1E8E4;
+    border-radius: 12px;
+}
+
+.stApp:has(.login-brand) .login-demo-judul {
+    color: #6F7A75;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    margin: 0 0 0.45rem;
+}
+
+.stApp:has(.login-brand) .login-demo-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    padding: 0.36rem 0;
+    flex-wrap: wrap;
+}
+
+.stApp:has(.login-brand) .login-demo-role {
+    color: #18231F;
+    font-size: 0.87rem;
+    font-weight: 650;
+}
+
+.stApp:has(.login-brand) .login-demo-chip {
+    font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    color: #1A2722;
+    background: #FFFFFF;
+    border: 1px solid #DCE4DF;
+    border-radius: 9px;
+    padding: 0.35rem 0.65rem;
+    font-size: 0.79rem;
+    line-height: 1.3;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+.stApp:has(.login-brand) .st-key-kartu_masuk .login-catatan {
+    color: #6F7A75 !important;
+    font-size: 0.82rem;
+    line-height: 1.55;
+    margin: 0;
+    padding: 0;
+    border-top: none;
+    text-wrap: pretty;
+}
+
+.stApp:has(.login-brand) .login-catatan b {
+    color: #3E4B45;
+    font-weight: 650;
+}
+
+/* Tablet: dua panel tetap berdampingan tanpa saling menumpuk. */
+@media (min-width: 901px) and (max-width: 1100px) {
+    .stApp:has(.login-brand) [data-testid="stHorizontalBlock"]:has(.login-brand) {
+        gap: 1.1rem !important;
+        flex-wrap: nowrap !important;
+        align-items: stretch !important;
+    }
+
+    .stApp:has(.login-brand) [data-testid="stHorizontalBlock"]:has(.login-brand) > [data-testid="stColumn"] {
+        flex: 1 1 0 !important;
+        min-width: 0 !important;
+        width: auto !important;
+    }
+
+    .stApp:has(.login-brand) [data-testid="stHorizontalBlock"]:has(.login-brand) > [data-testid="stColumn"]:first-child {
+        flex: 1.22 1 0 !important;
+    }
+}
+
+/* Ponsel: panel merek ringkas dan kartu Masuk tetap muat satu layar. */
+@media (max-width: 900px) {
+    [data-testid="stMainBlockContainer"]:has(.login-brand) {
+        height: auto;
+        min-height: 100dvh;
+        max-width: 100%;
+        padding: 3.25rem 0.85rem 0.75rem;
+    }
+
+    .stApp:has(.login-brand) [data-testid="stHorizontalBlock"]:has(.login-brand) {
+        gap: 0.5rem !important;
+    }
+
+    .stApp:has(.login-brand) [data-testid="stHorizontalBlock"]:has(.login-brand) > [data-testid="stColumn"] {
+        flex: 1 1 100% !important;
+        min-width: 100% !important;
+        width: 100% !important;
+    }
+
+    .stApp:has(.login-brand) .login-brand {
+        height: auto;
+        min-height: 0;
+        padding: 0.7rem 0.95rem;
+        border-radius: 16px;
+        display: block;
+    }
+
+    .stApp:has(.login-brand) .login-brand-atas {
+        margin-bottom: 0;
+        gap: 0.6rem;
+    }
+
+    .stApp:has(.login-brand) .login-brand-ikon {
+        width: 1.75rem;
+        height: 1.75rem;
+        border-width: 3px;
+    }
+
+    .stApp:has(.login-brand) .login-brand-ikon::after {
+        width: 0.38rem;
+        height: 0.38rem;
+    }
+
+    .stApp:has(.login-brand) .login-brand-nama {
+        font-size: 1rem;
+    }
+
+    .stApp:has(.login-brand) .login-brand-dekor-atas {
+        width: 170px;
+        top: -105px;
+        right: -60px;
+        border-width: 26px;
+        box-shadow: 0 0 0 12px rgba(255, 255, 255, 0.028);
+    }
+
+    .stApp:has(.login-brand) .login-brand-dekor-bawah {
+        display: none;
+    }
+
+    .stApp:has(.login-brand) .login-brand-utama,
+    .stApp:has(.login-brand) .login-fitur {
+        display: none;
+    }
+
+    .stApp:has(.login-brand) .st-key-kartu_masuk {
+        height: auto !important;
+        min-height: 0;
+        max-width: 100%;
+        margin: 0 auto;
+        padding: 0.95rem 0.95rem 0.8rem;
+        border-radius: 18px;
+        gap: 0.55rem !important;
+    }
+
+    .stApp:has(.login-brand) .login-badge {
+        padding: 0.2rem 0.62rem;
+        font-size: 0.68rem;
+    }
+
+    .stApp:has(.login-brand) .st-key-kartu_masuk .login-judul {
+        font-size: 1.55rem !important;
+        margin: 0.1rem 0 0.3rem;
+    }
+
+    .stApp:has(.login-brand) .st-key-kartu_masuk .login-sub {
+        font-size: 0.82rem;
+        line-height: 1.4;
+    }
+
+    .stApp:has(.login-brand) .st-key-kartu_masuk [data-testid="stWidgetLabel"] p {
+        font-size: 0.8rem;
+    }
+
+    .stApp:has(.login-brand) .st-key-kartu_masuk [data-testid="stTextInputRootElement"] {
+        min-height: 42px;
+    }
+
+    .stApp:has(.login-brand) .st-key-kartu_masuk [data-testid="stTextInputField"] {
+        font-size: 0.88rem;
+        min-height: 40px;
+        padding: 0.4rem 0.75rem !important;
+    }
+
+    .stApp:has(.login-brand) .st-key-kartu_masuk [data-testid="stBaseButton-primary"] {
+        min-height: 44px;
+    }
+
+    .stApp:has(.login-brand) .login-demo {
+        margin-top: 0.3rem;
+        padding: 0.6rem 0.7rem;
+    }
+
+    .stApp:has(.login-brand) .login-demo-judul {
+        font-size: 0.65rem;
+        margin-bottom: 0.3rem;
+    }
+
+    .stApp:has(.login-brand) .login-demo-row {
+        padding: 0.24rem 0;
+        gap: 0.4rem;
+    }
+
+    .stApp:has(.login-brand) .login-demo-role {
+        font-size: 0.78rem;
+    }
+
+    .stApp:has(.login-brand) .login-demo-chip {
+        font-size: 0.69rem;
+        padding: 0.24rem 0.5rem;
+    }
+
+    .stApp:has(.login-brand) .st-key-kartu_masuk .login-catatan {
+        font-size: 0.68rem;
+        line-height: 1.42;
+    }
+}
+
+/* Laptop/tablet pendek: rapatkan jarak agar kotak akun demo tidak terpotong. */
+@media (min-width: 901px) and (max-height: 740px) {
+    [data-testid="stMainBlockContainer"]:has(.login-brand) {
+        padding: 0.75rem 2rem;
+    }
+
+    .stApp:has(.login-brand) .login-brand,
+    .stApp:has(.login-brand) .st-key-kartu_masuk {
+        height: calc(100dvh - 1.5rem) !important;
+        min-height: 0;
+    }
+
+    .stApp:has(.login-brand) .login-brand {
+        padding: 1.5rem 2rem 2rem;
+        border-radius: 22px;
+    }
+
+    .stApp:has(.login-brand) .login-brand-atas {
+        margin-bottom: clamp(1.5rem, 6.5vh, 3.5rem);
+    }
+
+    .stApp:has(.login-brand) [data-testid="stMain"] .login-headline {
+        font-size: clamp(1.9rem, 3vw, 2.7rem) !important;
+        margin-bottom: 0.9rem;
+    }
+
+    .stApp:has(.login-brand) .login-deskripsi {
+        font-size: 0.9rem;
+        line-height: 1.5;
+    }
+
+    .stApp:has(.login-brand) .login-fitur {
+        padding-top: 1rem;
+        gap: 0.55rem;
+    }
+
+    .stApp:has(.login-brand) .login-fitur-ikon {
+        width: 2.1rem;
+        height: 2.1rem;
+        border-radius: 9px;
+    }
+
+    .stApp:has(.login-brand) .login-fitur-item b {
+        font-size: 0.84rem;
+    }
+
+    .stApp:has(.login-brand) .login-fitur-item p {
+        font-size: 0.72rem;
+        line-height: 1.4;
+    }
+
+    .stApp:has(.login-brand) .st-key-kartu_masuk {
+        padding: 1.35rem 1.8rem 1.25rem;
+        border-radius: 22px;
+        gap: 0.62rem !important;
+    }
+
+    .stApp:has(.login-brand) .login-badge {
+        padding: 0.26rem 0.7rem;
+        font-size: 0.7rem;
+    }
+
+    .stApp:has(.login-brand) .st-key-kartu_masuk .login-judul {
+        font-size: clamp(1.55rem, 2.4vw, 2rem) !important;
+        margin-bottom: 0.3rem;
+    }
+
+    .stApp:has(.login-brand) .st-key-kartu_masuk .login-sub {
+        font-size: 0.86rem;
+        line-height: 1.4;
+    }
+
+    .stApp:has(.login-brand) .st-key-kartu_masuk [data-testid="stWidgetLabel"] p {
+        font-size: 0.8rem;
+    }
+
+    .stApp:has(.login-brand) .st-key-kartu_masuk [data-testid="stTextInputRootElement"] {
+        min-height: 42px;
+    }
+
+    .stApp:has(.login-brand) .st-key-kartu_masuk [data-testid="stTextInputField"] {
+        min-height: 40px;
+        font-size: 0.88rem;
+        padding: 0.35rem 0.75rem !important;
+    }
+
+    .stApp:has(.login-brand) .st-key-kartu_masuk [data-testid="stBaseButton-primary"] {
+        min-height: 42px;
+        margin-top: 0;
+    }
+
+    .stApp:has(.login-brand) .st-key-kartu_masuk [data-testid="stBaseButton-primary"] p,
+    .stApp:has(.login-brand) .st-key-kartu_masuk [data-testid="stBaseButton-primary"] span,
+    .stApp:has(.login-brand) .st-key-kartu_masuk [data-testid="stBaseButton-primary"] [role="img"] {
+        font-size: 0.9rem;
+    }
+
+    .stApp:has(.login-brand) .login-demo {
+        margin-top: 0;
+        padding: 0.6rem 0.8rem;
+    }
+
+    .stApp:has(.login-brand) .login-demo-judul {
+        font-size: 0.64rem;
+        margin-bottom: 0.25rem;
+    }
+
+    .stApp:has(.login-brand) .login-demo-row {
+        padding: 0.22rem 0;
+    }
+
+    .stApp:has(.login-brand) .login-demo-role {
+        font-size: 0.8rem;
+    }
+
+    .stApp:has(.login-brand) .login-demo-chip {
+        font-size: 0.73rem;
+        padding: 0.26rem 0.55rem;
+    }
+
+    .stApp:has(.login-brand) .st-key-kartu_masuk .login-catatan {
+        font-size: 0.73rem;
+        line-height: 1.42;
+    }
 }
 """
 
@@ -1228,14 +2010,6 @@ def tampilkan_merek(ukuran_logo: int = 140, tampilkan_nama: bool = True) -> bool
             unsafe_allow_html=True,
         )
     return ada_logo
-
-
-def tampilkan_keterangan() -> None:
-    """Tampilkan keterangan kecil bahwa ini studi kasus akademik."""
-    st.markdown(
-        f'<p class="keterangan-akademik">{KETERANGAN_AKADEMIK}</p>',
-        unsafe_allow_html=True,
-    )
 
 
 def muat_tema() -> None:

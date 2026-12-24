@@ -80,6 +80,8 @@ Buka alamat lokal yang ditampilkan Streamlit (biasanya `http://localhost:8501`),
 - `manajer` + `DEMO_MANAGER_PASSWORD` dari `.env` untuk semua menu.
 - `staf` + `DEMO_STAFF_PASSWORD` dari `.env` untuk Data Penjualan dan Rekomendasi Produksi.
 
+Halaman **Masuk** menampilkan username dan password akun demo tersebut secara otomatis dari `.env` lokal. Password tidak ditulis di kode; bila `.env` belum diisi, halaman menampilkan "Belum diatur di .env".
+
 Contoh CSV berisi baris benar dan salah tersedia di `data/contoh_penjualan.csv`.
 
 ## 4. Menjalankan pengujian

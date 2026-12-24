@@ -510,7 +510,7 @@ def tampilkan(user: dict | None) -> None:
         labelOverlap=False,
         labelColor=WARNA["espresso"],
         titleColor=WARNA["cokelat"],
-        format="%d %b",
+        format="%m/%d",
         tickCount={"interval": "day", "step": 2},
     )
     sumbu_nilai = alt.Axis(
