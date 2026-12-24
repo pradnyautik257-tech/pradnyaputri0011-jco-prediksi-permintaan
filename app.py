@@ -7,13 +7,14 @@ from pathlib import Path
 
 # Pastikan working directory adalah root proyek sebelum memuat konfigurasi
 # agar file .env dapat ditemukan oleh python-dotenv.
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+PROJECT_ROOT = Path(__file__).resolve().parent
 os.chdir(PROJECT_ROOT)
 from dotenv import load_dotenv
 load_dotenv()
 
 from core import config
-from core.auth import periksa_peran
+from core.auth import sync_demo_passwords, periksa_peran
+sync_demo_passwords()
 from core.db import init_db
 from core.ui import ikon_halaman, muat_tema, tampilkan_merek
 from pages_app import (

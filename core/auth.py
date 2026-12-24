@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 
 import bcrypt
 
+from core.config import DEMO_MANAGER_PASSWORD, DEMO_STAFF_PASSWORD
 from core.db import get_connection
 
 MAX_FAILURES = 5
@@ -14,6 +15,56 @@ FORMAT_WAKTU = "%Y-%m-%d %H:%M:%S"
 PESAN_LOGIN_SALAH = "Username atau password tidak cocok."
 PESAN_LOGIN_DIBATASI = "Terlalu banyak percobaan. Coba lagi dalam 15 menit."
 PESAN_BELUM_MASUK = "Silakan masuk terlebih dahulu."
+
+
+def _sync_demo_passwords(conn) -> None:
+    """Sinkronkan hash password akun demo agar sesuai dengan password di .env / Streamlit Secrets.
+
+    Fungsi ini:
+    - Membaca password current dari config (yang sudah terbaca dari .env atau st.secrets).
+    - Jika hash di database berbeda, memperbarui hash tersebut.
+    - Mereset tabel login_attempts untuk pengguna demo agar hitungan gagal dibaca ulang.
+    """
+    import bcrypt
+
+    demo_users = [
+        ("manajer", DEMO_MANAGER_PASSWORD),
+        ("staf", DEMO_STAFF_PASSWORD),
+    ]
+
+    for role, plain_password in demo_users:
+        pengguna = conn.execute(
+            "SELECT id, password_hash FROM users WHERE role = ?", (role,)
+        ).fetchone()
+        if pengguna is None:
+            # Buat akun demo jika belum ada (tidak boleh menghapus data penjualan).
+            conn.execute(
+                "INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)",
+                (role, bcrypt.hashpw(plain_password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8"), role),
+            )
+            print(f"Akun demo {role} dibuat baru dengan hash.")
+        else:
+            hash_baru = bcrypt.hashpw(plain_password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+            if pengguna["password_hash"] != hash_baru:
+                conn.execute(
+                    "UPDATE users SET password_hash = ? WHERE role = ?",
+                    (hash_baru, role),
+                )
+                print(f"Hash password {role} diperbarui.")
+            else:
+                print(f"Hash password {role} sudah sesuai.")
+
+        # Reset hitungan gagal login untuk akun demo
+        conn.execute("DELETE FROM login_attempts WHERE username = ?", (role,))
+
+
+def sync_demo_passwords() -> None:
+    """Membuka koneksi dan memanggil _sync_demo_passwords."""
+    conn = get_connection()
+    try:
+        _sync_demo_passwords(conn)
+    finally:
+        conn.close()
 
 
 def _cek_password(password: str, password_hash: str) -> bool:
